@@ -1,0 +1,447 @@
+import React, { useMemo, useState } from 'react';
+import { ArchiveRestore, CheckCircle2, Plus, X } from 'lucide-react';
+import { useCigarStore } from '../store/CigarStore';
+import { CigarCategory, SaleUnit } from '../types';
+import { CATEGORY_LABELS, formatCNYDecimal, formatDateTime } from '../utils/format';
+
+export const StockInWorkspace: React.FC = () => {
+  const { products, stockInRecords, submitStockIn, createProduct } = useCigarStore();
+
+  const [selectedProductId, setSelectedProductId] = useState<string>(products[0]?.id ?? '');
+  const [unit, setUnit] = useState<SaleUnit>('box');
+  const [quantity, setQuantity] = useState<number>(1);
+  const [unitCost, setUnitCost] = useState<number>(
+    products[0] ? products[0].costPrice * products[0].boxSize : 0,
+  );
+  const [humidorLocation, setHumidorLocation] = useState<string>(
+    products[0]?.humidorLocation ?? 'A-02',
+  );
+  const [note, setNote] = useState('');
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const [newSkuModalOpen, setNewSkuModalOpen] = useState(false);
+  const [newSkuForm, setNewSkuForm] = useState({
+    sku: '',
+    name: '',
+    englishName: '',
+    origin: '经典 Habano',
+    category: 'classic_habano' as CigarCategory,
+    ringGauge: 50,
+    lengthMm: 140,
+    strength: '中等' as const,
+    humidorLocation: 'A-01',
+    costPrice: 250,
+    stickPrice: 380,
+    boxSize: 25,
+    boxPrice: 9000,
+    lowStockThreshold: 10,
+  });
+
+  const selectedProduct = useMemo(
+    () => products.find((p) => p.id === selectedProductId) ?? null,
+    [products, selectedProductId],
+  );
+
+  const handleSelectProduct = (prodId: string) => {
+    setSelectedProductId(prodId);
+    const prod = products.find((p) => p.id === prodId);
+    if (prod) {
+      setHumidorLocation(prod.humidorLocation);
+      const nextUnit: SaleUnit = prod.boxSize > 1 ? unit : 'stick';
+      setUnit(nextUnit);
+      setUnitCost(nextUnit === 'box' ? prod.costPrice * prod.boxSize : prod.costPrice);
+    }
+  };
+
+  const handleUnitChange = (nextUnit: SaleUnit) => {
+    setUnit(nextUnit);
+    if (selectedProduct) {
+      setUnitCost(
+        nextUnit === 'box'
+          ? selectedProduct.costPrice * selectedProduct.boxSize
+          : selectedProduct.costPrice,
+      );
+    }
+  };
+
+  const sticksToAdd = selectedProduct
+    ? unit === 'box'
+      ? quantity * selectedProduct.boxSize
+      : quantity
+    : 0;
+  const totalCost = Number((quantity * unitCost).toFixed(2));
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    const res = submitStockIn({
+      productId: selectedProductId,
+      unit,
+      quantity,
+      unitCost,
+      humidorLocation,
+      note,
+    });
+    if (!res.ok) {
+      setFeedback({ type: 'err', text: res.error });
+      return;
+    }
+    setNote('');
+    setFeedback({
+      type: 'ok',
+      text: `入库成功！批次号 ${res.record.batchNo}，已增加 ${res.record.sticksAdded} ${selectedProduct?.unitLabel ?? '支'}至 ${res.record.humidorLocation}`,
+    });
+  };
+
+  const handleCreateSku = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSkuForm.name.trim()) return;
+    const created = createProduct(newSkuForm);
+    setNewSkuModalOpen(false);
+    setSelectedProductId(created.id);
+    setHumidorLocation(created.humidorLocation);
+    const nextUnit: SaleUnit = created.boxSize > 1 ? 'box' : 'stick';
+    setUnit(nextUnit);
+    setUnitCost(nextUnit === 'box' ? created.costPrice * created.boxSize : created.costPrice);
+  };
+
+  return (
+    <div className="p-4 lg:p-8 max-w-[1440px] mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl lg:text-2xl font-semibold tracking-tight text-ivory">
+            雪茄入库登记与批次台账
+          </h1>
+          <p className="text-sm text-ash mt-0.5">
+            录入新采购批次、分配养护柜位置并自动更新库存与加权成本
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setNewSkuModalOpen(true)}
+          className="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-mahogany hover:bg-mahogany/80 border border-brass/30 text-xs font-semibold text-brass flex items-center gap-1.5 cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>新增雪茄 SKU</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Stock-In Form */}
+        <form
+          onSubmit={handleSubmit}
+          className="lg:col-span-5 p-5 rounded-xl bg-cedar border border-brass/20 space-y-4 self-start"
+        >
+          <div className="flex items-center gap-2 text-sm font-semibold text-ivory pb-2 border-b border-brass/10">
+            <ArchiveRestore className="w-4 h-4 text-brass" />
+            <span>新批次入库单</span>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs text-ash">选择雪茄品名 / SKU</label>
+            <select
+              value={selectedProductId}
+              onChange={(e) => handleSelectProduct(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-lg bg-mahogany border border-brass/20 text-sm text-ivory focus:outline-none focus:border-brass"
+            >
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.origin} · 余 {p.stockSticks}
+                  {p.unitLabel})
+                </option>
+              ))}
+            </select>
+            {selectedProduct && (
+              <div className="text-[11px] text-ash font-mono pt-0.5">
+                SKU: {selectedProduct.sku} ·{' '}
+                {selectedProduct.ringGauge > 0
+                  ? `环径 ${selectedProduct.ringGauge} · ${selectedProduct.lengthMm}mm`
+                  : '配饮/酒水'}
+              </div>
+            )}
+          </div>
+
+          {/* Unit Toggle */}
+          {selectedProduct && selectedProduct.boxSize > 1 && (
+            <div className="space-y-1.5">
+              <label className="block text-xs text-ash">入库计量单位</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleUnitChange('stick')}
+                  className={`py-2.5 rounded-lg text-xs font-medium border cursor-pointer ${
+                    unit === 'stick'
+                      ? 'bg-brass text-espresso border-brass font-semibold'
+                      : 'bg-mahogany text-ash border-brass/15'
+                  }`}
+                >
+                  单{selectedProduct.unitLabel}入库
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleUnitChange('box')}
+                  className={`py-2.5 rounded-lg text-xs font-medium border cursor-pointer ${
+                    unit === 'box'
+                      ? 'bg-brass text-espresso border-brass font-semibold'
+                      : 'bg-mahogany text-ash border-brass/15'
+                  }`}
+                >
+                  整盒入库 ({selectedProduct.boxSize}支/盒)
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="block text-xs text-ash">
+                入库数量 ({unit === 'box' ? '盒' : selectedProduct?.unitLabel ?? '支'})
+              </label>
+              <input
+                type="number"
+                min={1}
+                value={quantity}
+                onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+                className="w-full px-3 py-2.5 rounded-lg bg-mahogany border border-brass/20 text-sm font-mono text-ivory focus:outline-none focus:border-brass"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs text-ash">
+                进货单价 (¥/{unit === 'box' ? '盒' : selectedProduct?.unitLabel ?? '支'})
+              </label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                value={unitCost}
+                onChange={(e) => setUnitCost(Math.max(0, Number(e.target.value) || 0))}
+                className="w-full px-3 py-2.5 rounded-lg bg-mahogany border border-brass/20 text-sm font-mono text-ivory focus:outline-none focus:border-brass"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs text-ash">存放养护柜位置</label>
+            <input
+              type="text"
+              value={humidorLocation}
+              onChange={(e) => setHumidorLocation(e.target.value)}
+              placeholder="例如：A-02"
+              className="w-full px-3 py-2.5 rounded-lg bg-mahogany border border-brass/20 text-sm text-ivory focus:outline-none focus:border-brass"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs text-ash">批次备注（可选）</label>
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="如：原厂防伪封条完好、2024陈年批"
+              className="w-full px-3 py-2.5 rounded-lg bg-mahogany border border-brass/20 text-sm text-ivory focus:outline-none focus:border-brass"
+            />
+          </div>
+
+          {/* Summary Strip */}
+          <div className="p-3 rounded-lg bg-mahogany/70 border border-brass/15 flex items-center justify-between text-xs">
+            <span className="text-ash">
+              折合入库 <strong className="text-ivory font-mono">{sticksToAdd}</strong>{' '}
+              {selectedProduct?.unitLabel ?? '支'}
+            </span>
+            <span className="text-ash">
+              进货总额{' '}
+              <strong className="text-brass font-mono text-sm">
+                {formatCNYDecimal(totalCost)}
+              </strong>
+            </span>
+          </div>
+
+          {feedback && (
+            <div
+              className={`p-3 rounded-lg text-xs border flex items-center gap-2 ${
+                feedback.type === 'ok'
+                  ? 'bg-sage/15 border-sage/35 text-sage'
+                  : 'bg-crimson/15 border-crimson/35 text-crimson'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{feedback.text}</span>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="w-full py-3 rounded-xl bg-brass hover:bg-brass-light text-espresso text-sm font-bold cursor-pointer transition-colors"
+          >
+            确认入库并更新库存
+          </button>
+        </form>
+
+        {/* Right: Batch History */}
+        <div className="lg:col-span-7 rounded-xl bg-cedar border border-brass/15 overflow-hidden">
+          <div className="p-4 border-b border-brass/15 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-ivory">近期入库批次台账</h2>
+            <span className="text-xs font-mono text-ash">共 {stockInRecords.length} 笔</span>
+          </div>
+
+          <div className="divide-y divide-brass/10">
+            {stockInRecords.map((rec) => (
+              <div
+                key={rec.id}
+                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-mahogany/40"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-semibold text-brass">
+                      {rec.batchNo}
+                    </span>
+                    <span className="text-sm font-medium text-ivory">{rec.productName}</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded bg-mahogany text-ash font-mono">
+                      柜位 {rec.humidorLocation}
+                    </span>
+                  </div>
+                  <div className="text-xs text-ash">
+                    {formatDateTime(rec.createdAt)} · 操作人：{rec.operator}
+                    {rec.note ? ` · ${rec.note}` : ''}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between sm:flex-col sm:items-end gap-1 shrink-0">
+                  <span className="font-mono text-sm font-semibold text-sage">
+                    +{rec.sticksAdded} 支
+                  </span>
+                  <span className="font-mono text-xs text-ash">
+                    成本 {formatCNYDecimal(rec.totalCost)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* New SKU Modal */}
+      {newSkuModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreateSku}
+            className="w-full max-w-lg rounded-2xl bg-cedar border border-brass/30 p-5 space-y-4 max-h-[90dvh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold text-ivory">新增雪茄 / 饮品 SKU</h3>
+              <button
+                type="button"
+                onClick={() => setNewSkuModalOpen(false)}
+                className="p-1.5 rounded-lg bg-mahogany text-ash hover:text-ivory cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="space-y-1">
+                <label className="text-ash">中文品名 *</label>
+                <input
+                  required
+                  value={newSkuForm.name}
+                  onChange={(e) => setNewSkuForm({ ...newSkuForm, name: e.target.value })}
+                  placeholder="如：高希霸 世纪6号"
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-ash">英文名称</label>
+                <input
+                  value={newSkuForm.englishName}
+                  onChange={(e) => setNewSkuForm({ ...newSkuForm, englishName: e.target.value })}
+                  placeholder="Cohiba Siglo VI"
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-ash">分类</label>
+                <select
+                  value={newSkuForm.category}
+                  onChange={(e) =>
+                    setNewSkuForm({ ...newSkuForm, category: e.target.value as CigarCategory })
+                  }
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory"
+                >
+                  {(['classic_habano', 'hunter_series', 'regional_select', 'domestic_select', 'spirits'] as CigarCategory[]).map((c) => (
+                    <option key={c} value={c}>
+                      {CATEGORY_LABELS[c]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-ash">产地</label>
+                <input
+                  value={newSkuForm.origin}
+                  onChange={(e) => setNewSkuForm({ ...newSkuForm, origin: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-ash">单支进货参考价 (¥)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={newSkuForm.costPrice}
+                  onChange={(e) =>
+                    setNewSkuForm({ ...newSkuForm, costPrice: Number(e.target.value) || 0 })
+                  }
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 font-mono text-ivory"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-ash">单支零售价 (¥)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={newSkuForm.stickPrice}
+                  onChange={(e) =>
+                    setNewSkuForm({ ...newSkuForm, stickPrice: Number(e.target.value) || 0 })
+                  }
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 font-mono text-ivory"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-ash">整盒支数 (单品填1)</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={newSkuForm.boxSize}
+                  onChange={(e) =>
+                    setNewSkuForm({ ...newSkuForm, boxSize: Math.max(1, Number(e.target.value) || 1) })
+                  }
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 font-mono text-ivory"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-ash">整盒零售价 (¥)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={newSkuForm.boxPrice}
+                  onChange={(e) =>
+                    setNewSkuForm({ ...newSkuForm, boxPrice: Number(e.target.value) || 0 })
+                  }
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 font-mono text-ivory"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-brass text-espresso text-sm font-bold cursor-pointer"
+            >
+              创建 SKU 并用于入库
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

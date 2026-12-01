@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={theme:{extend:{colors:{primary:"#C9975B","on-primary":"#1E1305","primary-container":"#3E2D18","on-primary-container":"#F5DFBA",secondary:"#A88455","on-secondary":"#1C1408","surface":"#0F0D0B","on-surface":"#EDE4D8","surface-variant":"#1F1A15","on-surface-variant":"#A69B8D","surface-container-low":"#14110E","surface-container-high":"#26201A","outline":"#4A3F33","outline-variant":"#2D251D"},fontFamily:{headline:["Cinzel","Noto Serif SC","serif"],body:["Plus Jakarta Sans","Noto Sans SC","sans-serif"]}}}}</script></head><body class="bg-surface font-body text-on-surface min-h-screen"><aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-low/95 backdrop-blur-2xl z-50 flex flex-col justify-between py-6 px-4 shadow-[0_1px_8px_rgba(0,0,0,0.3)]"><div class="flex flex-col gap-8"><div class="flex items-center gap-3 px-3 py-2"><div class="w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-primary shadow-inner"><span class="material-symbols-outlined text-[24px]">spa</span></div><div class="flex flex-col"><span class="font-headline tracking-widest text-sm font-bold text-primary uppercase">LA CASA</span><span class="text-xs text-on-surface-variant tracking-wider font-light">雪茄吧进销存</span></div></div><nav class="flex flex-col gap-2" data-active-classes="bg-primary text-on-primary font-semibold shadow-md"><a class="flex items-center gap-3 px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-sm" data-path="overview" href="#"><span class="material-symbols-outlined text-[20px]">analytics</span><span>经营概览</span></a><a aria-current="page" class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all bg-primary text-on-primary font-semibold shadow-md" data-path="pos-cashier" href="#"><span class="material-symbols-outlined text-[20px]">point_of_sale</span><span>POS 销售收银</span></a><a class="flex items-center gap-3 px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-sm" data-path="stock-in" href="#"><span class="material-symbols-outlined text-[20px]">archive</span><span>入库登记</span></a><a class="flex items-center gap-3 px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-sm" data-path="inventory" href="#"><span class="material-symbols-outlined text-[20px]">inventory_2</span><span>库存台账</span></a><a class="flex items-center gap-3 px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all text-sm" data-path="members-credit" href="#"><span class="material-symbols-outlined text-[20px]">workspace_premium</span><span>会员管理</span></a></nav></div><div class="bg-surface-variant/80 rounded-2xl p-4 flex items-center justify-between backdrop-blur-md"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[20px]">person</span></div><div class="flex flex-col"><span class="text-xs font-semibold text-on-surface">领班: 陆先生</span><span class="text-[11px] text-primary flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>晚班在岗</span></div></div><button class="text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[18px]">logout</span></button></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-surface/85 backdrop-blur-xl z-40 px-8 flex items-center justify-end gap-5 shadow-[0_1px_8px_rgba(0,0,0,0.06)]"><div class="flex items-center gap-2 text-xs text-on-surface-variant font-mono"><span class="material-symbols-outlined text-[16px] text-primary">schedule</span><span id="system-time">20:45 恒温恒湿仓控中</span></div><button class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[20px]">notifications</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></header><main class="w-full pt-16 px-8 min-h-screen bg-surface"><div class="flex flex-col w-full pb-8">
+<!-- Top Auxiliary Micro-Bar -->
+<div class="flex items-center justify-between py-2 mb-4 px-1 text-xs">
+<div class="flex items-center gap-4">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1F1A15] text-[#C9975B] font-mono tracking-wider">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        恒温恒湿雪茄窖：18.2°C · 68.5% RH
+      </span>
+<span class="text-[#A69B8D] hidden md:inline">雪茄柜系统网络：联机中 · POS机终端 #03</span>
+</div>
+<div class="flex items-center gap-3 text-[#A69B8D]">
+<span class="font-mono text-xs">快捷键: <kbd class="px-1.5 py-0.5 rounded bg-[#26201A] text-[#EDE4D8]">F2</kbd> 扫码 | <kbd class="px-1.5 py-0.5 rounded bg-[#26201A] text-[#EDE4D8]">SPACE</kbd> 结算</span>
+<span class="w-px h-3 bg-[#4A3F33]"></span>
+<span class="text-[#C9975B] font-medium">台号：VIP-雪茄雪莉品鉴室 02</span>
+</div>
+</div>
+<!-- Primary Split POS Layout (65% / 35%) -->
+<div class="flex flex-col xl:flex-row gap-6 items-start w-full">
+<!-- LEFT PANEL: CATALOG & SEARCH AREA (65%) -->
+<section class="w-full xl:w-[65%] flex flex-col gap-4">
+<!-- Search & Quick Barcode Header -->
+<div class="p-3 rounded-2xl bg-[#14110E] shadow-md flex flex-col sm:flex-row gap-3 items-center">
+<div class="relative flex-1 w-full">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A69B8D] text-[20px]">search</span>
+<input class="w-full bg-[#1F1A15] text-[#EDE4D8] placeholder-[#A69B8D]/60 pl-11 pr-24 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-[#C9975B] transition-all" placeholder="搜索雪茄品名、产地、环径或条码..." type="text"/>
+<button class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 px-2.5 py-1 bg-[#26201A] hover:bg-[#3E2D18] text-[#C9975B] rounded-lg text-xs transition-colors">
+<span class="material-symbols-outlined text-[15px]">barcode_scanner</span>
+<span class="font-mono">F2 扫码</span>
+</button>
+</div>
+<div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+<button class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1F1A15] text-[#EDE4D8] hover:bg-[#26201A] text-xs transition-colors">
+<span class="material-symbols-outlined text-[16px] text-[#C9975B]">tune</span>
+<span>筛选属性</span>
+</button>
+<button class="p-2 rounded-xl bg-[#1F1A15] text-[#EDE4D8] hover:bg-[#26201A] transition-colors" title="快速盘点查询">
+<span class="material-symbols-outlined text-[18px]">inventory</span>
+</button>
+</div>
+</div>
+<!-- Filter Pills -->
+<div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none text-xs">
+<button class="px-4 py-2 rounded-xl bg-[#C9975B] text-[#1E1305] font-semibold tracking-wide shrink-0 shadow-sm flex items-center gap-1.5">
+<span>全部雪茄</span>
+<span class="text-[10px] bg-[#1E1305]/15 px-1.5 py-0.2 rounded-full font-mono">148</span>
+</button>
+<button class="px-4 py-2 rounded-xl bg-[#1F1A15] text-[#A69B8D] hover:text-[#EDE4D8] hover:bg-[#26201A] font-medium tracking-wide shrink-0 transition-colors">
+          古巴雪茄 (Cuban)
+        </button>
+<button class="px-4 py-2 rounded-xl bg-[#1F1A15] text-[#A69B8D] hover:text-[#EDE4D8] hover:bg-[#26201A] font-medium tracking-wide shrink-0 transition-colors">
+          非古雪茄 (Non-Cuban / New World)
+        </button>
+<button class="px-4 py-2 rounded-xl bg-[#1F1A15] text-[#A69B8D] hover:text-[#EDE4D8] hover:bg-[#26201A] font-medium tracking-wide shrink-0 transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-[#C9975B]">stars</span>
+<span>限量珍藏 (Limited Reserve)</span>
+</button>
+<button class="px-4 py-2 rounded-xl bg-[#1F1A15] text-[#A69B8D] hover:text-[#EDE4D8] hover:bg-[#26201A] font-medium tracking-wide shrink-0 transition-colors">
+          配套饮品 (Whisky &amp; Spirits)
+        </button>
+</div>
+<!-- Cigar Product Card Grid (3 Columns) -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+<!-- Card 1: Cohiba Behike BHK 54 -->
+<div class="group relative rounded-2xl bg-[#14110E] p-3.5 flex flex-col justify-between hover:bg-[#1A1612] transition-all duration-300 shadow-sm">
+<div>
+<div class="relative h-28 w-full rounded-xl overflow-hidden mb-3 bg-[#1F1A15]">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500" data-alt="Cohiba Behike BHK 54 luxury cigar resting on a dark Spanish cedar wood tray beside a crystal ashtray with warm ember glow, golden amber rim lighting, dark mahogany club room ambiance, high-end commercial product photography" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDpxei9ccn1OtJta60PFA36m3C6Jp4kBdjQe5uJxXDqFAmY7gXuLBMeA6U7eGd_zyI72ctUlZhvT7KT4cctHVqPjhA4sDuCEMVQjspeRFi3-3TBcx1aBKLxfxYb_Vl9FcwBleApSREDv-24wF4ZhVe8hyKs1XLReomooKXaCFKVktjPMScZ_JyPDS5FFgF_r2hUW8RuoofyMSym-F5euTxq-ynlRi_ydgS1CqGLZtyralCzyCY73bmDxV2_2ehH1_E')"></div>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1E1305]/80 text-[#C9975B] backdrop-blur-md">
+                古巴 · 古法陈酿
+              </span>
+<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-mono bg-black/60 text-[#EDE4D8] backdrop-blur-sm">
+                养护柜 A-02 · 存 14支
+              </span>
+</div>
+<div class="flex items-start justify-between gap-1 mb-1">
+<div>
+<h3 class="text-sm font-semibold text-[#EDE4D8] leading-tight">高希霸 贝伊可 54</h3>
+<p class="text-[11px] text-[#A69B8D] font-headline tracking-wide">Cohiba Behike BHK 54</p>
+</div>
+<span class="material-symbols-outlined text-[18px] text-[#C9975B] opacity-80">verified</span>
+</div>
+<div class="flex items-center gap-2 my-2 text-[10px] text-[#A69B8D] font-mono">
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">环径: 54</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">长度: 144mm</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15] text-amber-300/80">浓郁度: 4/5</span>
+</div>
+</div>
+<!-- Unit Selector & Quick Add -->
+<div class="pt-2 border-t border-[#26201A] flex flex-col gap-2">
+<div class="grid grid-cols-2 gap-1.5 bg-[#1F1A15] p-1 rounded-xl">
+<button class="py-1 px-1.5 rounded-lg text-center text-xs font-semibold bg-[#C9975B] text-[#1E1305] shadow-sm transition-all">
+                单支 ¥1,680
+              </button>
+<button class="py-1 px-1.5 rounded-lg text-center text-[11px] text-[#A69B8D] hover:text-[#EDE4D8] transition-all">
+                整盒(10支) ¥16,200
+              </button>
+</div>
+<button class="w-full py-1.5 rounded-xl bg-[#26201A] hover:bg-[#3E2D18] text-[#C9975B] hover:text-[#F5DFBA] text-xs font-medium flex items-center justify-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+<span>加入当前账单</span>
+</button>
+</div>
+</div>
+<!-- Card 2: Montecristo No. 2 -->
+<div class="group relative rounded-2xl bg-[#14110E] p-3.5 flex flex-col justify-between hover:bg-[#1A1612] transition-all duration-300 shadow-sm">
+<div>
+<div class="relative h-28 w-full rounded-xl overflow-hidden mb-3 bg-[#1F1A15]">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500" data-alt="Montecristo No. 2 torpedo cigar iconic pointed head lying on a polished walnut table, delicate white ash, soft dramatic spotlight highlighting the golden brown wrapper, warm luxury cigar bar setting" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBLPXvW8brF6Ztwu_FmmfJ7FcgYkj2BfiB2roh4TOL1mycq5RpKw52NrURpIHl2TAG6C-FncGohm-CJ_Cf2RK2HrLCefxmVKilQ6U9aqJCp_rpU6A4xjlVyTHdORklNUQuI5nY9xF_rMIIeXGunfE3izR3YB5jP7-BVGy9RpiqSaRA8nifAUPZk_DNq73QzZolZh8rxgHYIo7zE0JREeWGK1eTeFWV4ATcoiShTcUag8U8dMgk8XF26AAI73mNSUGA')"></div>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1E1305]/80 text-[#C9975B] backdrop-blur-md">
+                古巴 · 经典金字塔
+              </span>
+<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-mono bg-black/60 text-[#EDE4D8] backdrop-blur-sm">
+                养护柜 A-05 · 存 48支
+              </span>
+</div>
+<div class="flex items-start justify-between gap-1 mb-1">
+<div>
+<h3 class="text-sm font-semibold text-[#EDE4D8] leading-tight">蒙特 2号 鱼雷</h3>
+<p class="text-[11px] text-[#A69B8D] font-headline tracking-wide">Montecristo No. 2</p>
+</div>
+<span class="material-symbols-outlined text-[18px] text-[#A69B8D]/50">workspace_premium</span>
+</div>
+<div class="flex items-center gap-2 my-2 text-[10px] text-[#A69B8D] font-mono">
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">环径: 52</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">长度: 156mm</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15] text-amber-300/80">中等浓郁</span>
+</div>
+</div>
+<div class="pt-2 border-t border-[#26201A] flex flex-col gap-2">
+<div class="grid grid-cols-2 gap-1.5 bg-[#1F1A15] p-1 rounded-xl">
+<button class="py-1 px-1.5 rounded-lg text-center text-xs font-medium text-[#A69B8D] hover:text-[#EDE4D8] transition-all">
+                单支 ¥380
+              </button>
+<button class="py-1 px-1.5 rounded-lg text-center text-xs font-semibold bg-[#C9975B] text-[#1E1305] shadow-sm transition-all">
+                整盒(25支) ¥9,000
+              </button>
+</div>
+<button class="w-full py-1.5 rounded-xl bg-[#26201A] hover:bg-[#3E2D18] text-[#C9975B] hover:text-[#F5DFBA] text-xs font-medium flex items-center justify-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+<span>加入当前账单</span>
+</button>
+</div>
+</div>
+<!-- Card 3: Arturo Fuente OpusX -->
+<div class="group relative rounded-2xl bg-[#14110E] p-3.5 flex flex-col justify-between hover:bg-[#1A1612] transition-all duration-300 shadow-sm ring-1 ring-rose-500/20">
+<div>
+<div class="relative h-28 w-full rounded-xl overflow-hidden mb-3 bg-[#1F1A15]">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500" data-alt="Arturo Fuente OpusX Reserva cigar in ornate red and gold band placed on velvet humidor cushion, rich oily reddish wrapper, soft bokeh background with glass decanter, prestigious luxury aesthetic" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAqvIqzBpwCFACzaSRzZnduxlns3ApB7qJ6iSAf-lCPkeIoFK7WUP0EeM9GWsNferfut7Pq_7PAQPc_VGWoA8scGoG8oPiMB3qvUfm5G0soHJv1FK16qSkDhZGPSZrOwEFzukVMFhnf2JLt__-9AErthQgBdXTAkcFybzMusfG3Fv-JcqZSl6v7Xpf2F5RK1bgnJ80vIWBIXZSFJWlrR6TK6nyZkAmalNZ2dMZlxT_PG2-YjGEHJArvtqYfgDxdVkE')"></div>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1E1305]/80 text-[#C9975B] backdrop-blur-md">
+                多米尼加 · 旗舰巨著
+              </span>
+<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-mono bg-rose-950/80 text-rose-300 backdrop-blur-sm flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
+                柜 B-01 · 仅余 9支
+              </span>
+</div>
+<div class="flex items-start justify-between gap-1 mb-1">
+<div>
+<h3 class="text-sm font-semibold text-[#EDE4D8] leading-tight">阿图罗·富恩特 巨著</h3>
+<p class="text-[11px] text-[#A69B8D] font-headline tracking-wide truncate">OpusX Reserva d'Chateau</p>
+</div>
+<span class="material-symbols-outlined text-[18px] text-amber-500">local_fire_department</span>
+</div>
+<div class="flex items-center gap-2 my-2 text-[10px] text-[#A69B8D] font-mono">
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">环径: 48</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">长度: 178mm</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15] text-amber-400">强劲浓郁</span>
+</div>
+</div>
+<div class="pt-2 border-t border-[#26201A] flex flex-col gap-2">
+<div class="grid grid-cols-2 gap-1.5 bg-[#1F1A15] p-1 rounded-xl">
+<button class="py-1 px-1.5 rounded-lg text-center text-xs font-semibold bg-[#C9975B] text-[#1E1305] shadow-sm transition-all">
+                单支 ¥580
+              </button>
+<button class="py-1 px-1.5 rounded-lg text-center text-[11px] text-[#A69B8D] hover:text-[#EDE4D8] transition-all">
+                整盒(32支) ¥17,800
+              </button>
+</div>
+<button class="w-full py-1.5 rounded-xl bg-[#26201A] hover:bg-[#3E2D18] text-[#C9975B] hover:text-[#F5DFBA] text-xs font-medium flex items-center justify-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+<span>加入当前账单</span>
+</button>
+</div>
+</div>
+<!-- Card 4: Partagás Serie D No. 4 -->
+<div class="group relative rounded-2xl bg-[#14110E] p-3.5 flex flex-col justify-between hover:bg-[#1A1612] transition-all duration-300 shadow-sm">
+<div>
+<div class="relative h-28 w-full rounded-xl overflow-hidden mb-3 bg-[#1F1A15]">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500" data-alt="Partagas Serie D No. 4 robusto cigar with distinct red and gold band resting on leather bound book, delicate smoke wisps in warm moody atmospheric lounge, warm lighting" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCTPFLoKOsLDc1mobx6QG_ApLOfONAtadJ61r925h3b-csG5TnL6Ffu2hF9td-Zlofth5TR3L_IaIRH-srd8mPErsZKDUXMXRAhcJ0e9DzU4iw0_10ygMPWoWL7IUFWBRn5t2XshtTNeRQVQcZXPjz1cKgrZMhlJY9Sl9l7sQG0c8kNLPZTK5NkxPaDvZ1MnELLhpxNiLfBDtz_0WS_tZWOh1NdydG5LGww4B3MtiNFYfDSSQ5vckTHFUFe83Y6VgA')"></div>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1E1305]/80 text-[#C9975B] backdrop-blur-md">
+                古巴 · 经典罗布图
+              </span>
+<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-mono bg-black/60 text-[#EDE4D8] backdrop-blur-sm">
+                养护柜 A-03 · 存 32支
+              </span>
+</div>
+<div class="flex items-start justify-between gap-1 mb-1">
+<div>
+<h3 class="text-sm font-semibold text-[#EDE4D8] leading-tight">帕塔加斯 D4</h3>
+<p class="text-[11px] text-[#A69B8D] font-headline tracking-wide">Partagás Serie D No. 4</p>
+</div>
+<span class="material-symbols-outlined text-[18px] text-[#A69B8D]/50">thumb_up</span>
+</div>
+<div class="flex items-center gap-2 my-2 text-[10px] text-[#A69B8D] font-mono">
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">环径: 50</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">长度: 124mm</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15] text-amber-300/80">浓郁辛香</span>
+</div>
+</div>
+<div class="pt-2 border-t border-[#26201A] flex flex-col gap-2">
+<div class="grid grid-cols-2 gap-1.5 bg-[#1F1A15] p-1 rounded-xl">
+<button class="py-1 px-1.5 rounded-lg text-center text-xs font-semibold bg-[#C9975B] text-[#1E1305] shadow-sm transition-all">
+                单支 ¥320
+              </button>
+<button class="py-1 px-1.5 rounded-lg text-center text-[11px] text-[#A69B8D] hover:text-[#EDE4D8] transition-all">
+                整盒(25支) ¥7,600
+              </button>
+</div>
+<button class="w-full py-1.5 rounded-xl bg-[#26201A] hover:bg-[#3E2D18] text-[#C9975B] hover:text-[#F5DFBA] text-xs font-medium flex items-center justify-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+<span>加入当前账单</span>
+</button>
+</div>
+</div>
+<!-- Card 5: Davidoff Winston Churchill Late Hour -->
+<div class="group relative rounded-2xl bg-[#14110E] p-3.5 flex flex-col justify-between hover:bg-[#1A1612] transition-all duration-300 shadow-sm">
+<div>
+<div class="relative h-28 w-full rounded-xl overflow-hidden mb-3 bg-[#1F1A15]">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500" data-alt="Davidoff Winston Churchill Late Hour Churchill cigar next to heavy cut crystal glass with scotch whisky, aged single malt amber liquid, dark wood humidor room, upscale evening atmosphere" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAU0ZjsGzamlvMLNPzvVBCUALnjSeI-FpAgZbko_6nZ0dXUScRHTKwP4I-erOnsjn760HDuj5B-Y1qx9-Di5BxCOA8IehcOTaT70xI_ts_4v4NO2eycoW-9EKHYgjUY5knlzMDKb_jFLk3veEqDvQx0aWppQHN-r6qn5XNOlfY1GC__R37PFvLjiueOoZTfnO0bJ27kdvhP-4DlCH0xT8Hd2TbktC5z1cGomqYZbJBwx6wQXfhbjg3pxnHGU6TLeIg')"></div>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1E1305]/80 text-[#C9975B] backdrop-blur-md">
+                多米尼加 · 威士忌桶桶陈
+              </span>
+<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-mono bg-black/60 text-[#EDE4D8] backdrop-blur-sm">
+                养护柜 B-04 · 存 26支
+              </span>
+</div>
+<div class="flex items-start justify-between gap-1 mb-1">
+<div>
+<h3 class="text-sm font-semibold text-[#EDE4D8] leading-tight">大卫杜夫 晚宴丘吉尔</h3>
+<p class="text-[11px] text-[#A69B8D] font-headline tracking-wide">Winston Churchill Late Hour</p>
+</div>
+<span class="material-symbols-outlined text-[18px] text-[#A69B8D]/50">hotel_class</span>
+</div>
+<div class="flex items-center gap-2 my-2 text-[10px] text-[#A69B8D] font-mono">
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">环径: 48</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">长度: 178mm</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15] text-amber-300/80">泥煤酒香</span>
+</div>
+</div>
+<div class="pt-2 border-t border-[#26201A] flex flex-col gap-2">
+<div class="grid grid-cols-2 gap-1.5 bg-[#1F1A15] p-1 rounded-xl">
+<button class="py-1 px-1.5 rounded-lg text-center text-xs font-semibold bg-[#C9975B] text-[#1E1305] shadow-sm transition-all">
+                单支 ¥460
+              </button>
+<button class="py-1 px-1.5 rounded-lg text-center text-[11px] text-[#A69B8D] hover:text-[#EDE4D8] transition-all">
+                整盒(20支) ¥8,800
+              </button>
+</div>
+<button class="w-full py-1.5 rounded-xl bg-[#26201A] hover:bg-[#3E2D18] text-[#C9975B] hover:text-[#F5DFBA] text-xs font-medium flex items-center justify-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+<span>加入当前账单</span>
+</button>
+</div>
+</div>
+<!-- Card 6: The Macallan 18 Years Double Cask -->
+<div class="group relative rounded-2xl bg-[#14110E] p-3.5 flex flex-col justify-between hover:bg-[#1A1612] transition-all duration-300 shadow-sm">
+<div>
+<div class="relative h-28 w-full rounded-xl overflow-hidden mb-3 bg-[#1F1A15]">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-500" data-alt="The Macallan 18 years double cask single malt whisky bottle and poured crystal tumbler with hand-carved ice sphere, illuminated behind by warm amber bar backlight, luxury private lounge setting" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC27LwkFFBtYIwXj_Hz3O2obBAls1DwWDc2k5mecB1wxNvtFIFORGkeMahxtiQpGB0Wmnd3k6-5ZEeedhKUr0Y4vlpmhuoO3zFzZcPFwBNRO9cSaGCE475B2PF2E1n4rLVFqC3GHE9tgTbBRomgqyWXHqjBU2T6VLXC67Px8VuoIcf3nFSURUTcV_6gcSYPQFjds3doRzHSn5I09ca1wsVUiCB4zzURrETVyeRwStp0zvILkL8MsZeAbaj2JaeprAI')"></div>
+<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#1E1305]/80 text-[#C9975B] backdrop-blur-md">
+                苏格兰 · 双雪莉桶
+              </span>
+<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-mono bg-black/60 text-[#EDE4D8] backdrop-blur-sm">
+                吧台酒柜 · 存 6瓶
+              </span>
+</div>
+<div class="flex items-start justify-between gap-1 mb-1">
+<div>
+<h3 class="text-sm font-semibold text-[#EDE4D8] leading-tight">麦卡伦 18年 双雪莉桶</h3>
+<p class="text-[11px] text-[#A69B8D] font-headline tracking-wide">Macallan 18YO Double Cask</p>
+</div>
+<span class="material-symbols-outlined text-[18px] text-[#C9975B]">liquor</span>
+</div>
+<div class="flex items-center gap-2 my-2 text-[10px] text-[#A69B8D] font-mono">
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">规格: 45ml 单份</span>
+<span class="px-1.5 py-0.5 rounded bg-[#1F1A15]">品饮: 手凿老冰球</span>
+</div>
+</div>
+<div class="pt-2 border-t border-[#26201A] flex flex-col gap-2">
+<div class="flex items-center justify-between px-2 py-1.5 bg-[#1F1A15] rounded-xl">
+<span class="text-xs text-[#A69B8D]">单份纯饮配球</span>
+<span class="text-xs font-bold text-[#C9975B]">¥360 / 杯</span>
+</div>
+<button class="w-full py-1.5 rounded-xl bg-[#26201A] hover:bg-[#3E2D18] text-[#C9975B] hover:text-[#F5DFBA] text-xs font-medium flex items-center justify-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+<span>加入当前账单</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- RIGHT PANEL: SETTLEMENT & ORDER DETAILS (35%) -->
+<section class="w-full xl:w-[35%] flex flex-col gap-4 bg-[#14110E]/90 backdrop-blur-2xl p-5 rounded-3xl shadow-xl">
+<!-- Member Profile Card -->
+<div class="p-3.5 rounded-2xl bg-gradient-to-br from-[#1F1A15] to-[#26201A] shadow-md relative overflow-hidden">
+<div class="absolute -right-4 -top-4 w-24 h-24 bg-[#C9975B]/10 rounded-full blur-xl pointer-events-none"></div>
+<div class="flex items-center justify-between mb-3 relative z-10">
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 rounded-xl bg-[#3E2D18] flex items-center justify-center text-[#C9975B] shadow-inner font-headline font-bold text-sm">
+              CS
+            </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="text-sm font-bold text-[#EDE4D8]">陈绍峰 先生</span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#C9975B] text-[#1E1305] uppercase tracking-wider">
+                  黑金黑卡 VIP
+                </span>
+</div>
+<span class="text-[11px] text-[#A69B8D] font-mono">138****8816 · 专属雪茄私柜 #08</span>
+</div>
+</div>
+<button class="text-xs text-[#C9975B] hover:text-[#F5DFBA] flex items-center gap-0.5 font-medium transition-colors">
+<span>切换</span>
+<span class="material-symbols-outlined text-[14px]">swap_horiz</span>
+</button>
+</div>
+<!-- Ledger Snapshot Stats -->
+<div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#342B23] text-center">
+<div class="flex flex-col">
+<span class="text-[10px] text-[#A69B8D]">储值余额</span>
+<span class="text-xs font-mono font-bold text-[#EDE4D8] mt-0.5">¥48,600</span>
+</div>
+<div class="flex flex-col">
+<span class="text-[10px] text-[#A69B8D]">挂账已用 / 额度</span>
+<span class="text-xs font-mono font-semibold text-amber-200 mt-0.5">15.4k <span class="text-[#A69B8D] text-[10px]">/ 50k</span></span>
+</div>
+<div class="flex flex-col">
+<span class="text-[10px] text-[#A69B8D]">会员礼遇</span>
+<span class="text-xs font-mono font-bold text-[#C9975B] mt-0.5">全单 8.5 折</span>
+</div>
+</div>
+</div>
+<!-- Active Cart Items Header -->
+<div class="flex items-center justify-between pt-1">
+<div class="flex items-center gap-2">
+<span class="font-semibold text-sm text-[#EDE4D8]">当前点选单项</span>
+<span class="px-2 py-0.5 rounded-full bg-[#1F1A15] text-[#C9975B] font-mono text-xs">3 件商品</span>
+</div>
+<span class="text-[11px] text-[#A69B8D] font-mono">单号: #CS-20250520-042</span>
+</div>
+<!-- Cart Line Items (Scrollable List) -->
+<div class="flex flex-col gap-2.5 max-h-[260px] overflow-y-auto pr-1">
+<!-- Cart Item 1 -->
+<div class="p-3 rounded-2xl bg-[#1F1A15] flex flex-col gap-2 shadow-sm">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="text-xs font-semibold text-[#EDE4D8]">高希霸 贝伊可 BHK 54</span>
+<span class="text-[10px] text-[#A69B8D] font-mono">单支装 · 养护柜 A-02出库</span>
+</div>
+<button class="text-[#A69B8D] hover:text-rose-400 transition-colors">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<div class="flex items-center justify-between pt-1">
+<div class="flex items-center gap-2 bg-[#26201A] px-2 py-1 rounded-xl">
+<button class="w-5 h-5 flex items-center justify-center text-[#EDE4D8] hover:text-[#C9975B]">-</button>
+<span class="font-mono text-xs font-semibold px-1 text-[#EDE4D8]">2</span>
+<button class="w-5 h-5 flex items-center justify-center text-[#EDE4D8] hover:text-[#C9975B]">+</button>
+</div>
+<div class="flex items-baseline gap-1.5 font-mono">
+<span class="text-[11px] text-[#A69B8D]">¥1,680 x 2 =</span>
+<span class="text-sm font-bold text-[#EDE4D8]">¥3,360</span>
+</div>
+</div>
+</div>
+<!-- Cart Item 2 -->
+<div class="p-3 rounded-2xl bg-[#1F1A15] flex flex-col gap-2 shadow-sm">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="text-xs font-semibold text-[#EDE4D8]">蒙特 2号 鱼雷 (Montecristo No. 2)</span>
+<span class="text-[10px] text-[#A69B8D] font-mono">整盒(25支原装封条) · 养护柜 A-05</span>
+</div>
+<button class="text-[#A69B8D] hover:text-rose-400 transition-colors">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<div class="flex items-center justify-between pt-1">
+<div class="flex items-center gap-2 bg-[#26201A] px-2 py-1 rounded-xl">
+<button class="w-5 h-5 flex items-center justify-center text-[#EDE4D8] hover:text-[#C9975B]">-</button>
+<span class="font-mono text-xs font-semibold px-1 text-[#EDE4D8]">1</span>
+<button class="w-5 h-5 flex items-center justify-center text-[#EDE4D8] hover:text-[#C9975B]">+</button>
+</div>
+<div class="flex items-baseline gap-1.5 font-mono">
+<span class="text-[11px] text-[#A69B8D]">¥9,000 x 1 =</span>
+<span class="text-sm font-bold text-[#EDE4D8]">¥9,000</span>
+</div>
+</div>
+</div>
+<!-- Cart Item 3 -->
+<div class="p-3 rounded-2xl bg-[#1F1A15] flex flex-col gap-2 shadow-sm">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="text-xs font-semibold text-[#EDE4D8]">麦卡伦 18年 双雪莉桶 (单杯)</span>
+<span class="text-[10px] text-[#A69B8D] font-mono">配手凿老冰球 · 吧台即制</span>
+</div>
+<button class="text-[#A69B8D] hover:text-rose-400 transition-colors">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<div class="flex items-center justify-between pt-1">
+<div class="flex items-center gap-2 bg-[#26201A] px-2 py-1 rounded-xl">
+<button class="w-5 h-5 flex items-center justify-center text-[#EDE4D8] hover:text-[#C9975B]">-</button>
+<span class="font-mono text-xs font-semibold px-1 text-[#EDE4D8]">2</span>
+<button class="w-5 h-5 flex items-center justify-center text-[#EDE4D8] hover:text-[#C9975B]">+</button>
+</div>
+<div class="flex items-baseline gap-1.5 font-mono">
+<span class="text-[11px] text-[#A69B8D]">¥360 x 2 =</span>
+<span class="text-sm font-bold text-[#EDE4D8]">¥720</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Quick Discount Selection Row -->
+<div class="flex flex-col gap-1.5 pt-1">
+<span class="text-[11px] text-[#A69B8D]">账单折扣应用</span>
+<div class="grid grid-cols-5 gap-1 text-xs">
+<button class="py-1.5 rounded-lg bg-[#1F1A15] text-[#A69B8D] hover:text-[#EDE4D8] text-[11px] transition-colors">
+            原价
+          </button>
+<button class="py-1.5 rounded-lg bg-[#1F1A15] text-[#A69B8D] hover:text-[#EDE4D8] text-[11px] transition-colors">
+            9 折
+          </button>
+<button class="py-1.5 rounded-lg bg-[#C9975B] text-[#1E1305] font-bold text-[11px] shadow-sm">
+            85折(VIP)
+          </button>
+<button class="py-1.5 rounded-lg bg-[#1F1A15] text-[#A69B8D] hover:text-[#EDE4D8] text-[11px] transition-colors">
+            8 折
+          </button>
+<button class="py-1.5 rounded-lg bg-[#1F1A15] text-[#A69B8D] hover:text-[#EDE4D8] text-[11px] transition-colors">
+            自定义%
+          </button>
+</div>
+</div>
+<!-- Payment Method 2x2 Tiles -->
+<div class="flex flex-col gap-1.5 pt-1">
+<span class="text-[11px] text-[#A69B8D]">结算扣款方式</span>
+<div class="grid grid-cols-2 gap-2 text-xs">
+<!-- Method 1: Cash/Card -->
+<button class="p-2.5 rounded-xl bg-[#1F1A15] hover:bg-[#26201A] text-left flex items-start gap-2.5 transition-colors">
+<span class="material-symbols-outlined text-[18px] text-[#A69B8D] mt-0.5">credit_card</span>
+<div class="flex flex-col">
+<span class="font-medium text-[#EDE4D8] text-xs">现金 / 刷卡</span>
+<span class="text-[10px] text-[#A69B8D]">POS终端插卡扫码</span>
+</div>
+</button>
+<!-- Method 2: Member Balance (Active Selected) -->
+<button class="p-2.5 rounded-xl bg-[#3E2D18] text-left flex items-start gap-2.5 ring-1 ring-[#C9975B] shadow-inner relative">
+<span class="material-symbols-outlined text-[18px] text-[#C9975B] mt-0.5">account_balance_wallet</span>
+<div class="flex flex-col">
+<div class="flex items-center gap-1">
+<span class="font-semibold text-[#F5DFBA] text-xs">会员储值扣款</span>
+<span class="w-1.5 h-1.5 rounded-full bg-[#C9975B]"></span>
+</div>
+<span class="text-[10px] text-[#C9975B] font-mono">余: ¥48,600</span>
+</div>
+</button>
+<!-- Method 3: Member Credit Tab -->
+<button class="p-2.5 rounded-xl bg-[#1F1A15] hover:bg-[#26201A] text-left flex items-start gap-2.5 transition-colors">
+<span class="material-symbols-outlined text-[18px] text-[#A69B8D] mt-0.5">history_edu</span>
+<div class="flex flex-col">
+<span class="font-medium text-[#EDE4D8] text-xs">会员签单挂账</span>
+<span class="text-[10px] text-[#A69B8D] font-mono">可用 ¥34,600</span>
+</div>
+</button>
+<!-- Method 4: Complimentary Gift -->
+<button class="p-2.5 rounded-xl bg-[#1F1A15] hover:bg-[#26201A] text-left flex items-start gap-2.5 transition-colors">
+<span class="material-symbols-outlined text-[18px] text-[#A69B8D] mt-0.5">featured_seasonal_and_gifts</span>
+<div class="flex flex-col">
+<span class="font-medium text-[#EDE4D8] text-xs">贵宾招待 / 赠饮</span>
+<span class="text-[10px] text-[#A69B8D]">领班授权批复</span>
+</div>
+</button>
+</div>
+</div>
+<!-- Settlement Summary Breakdown -->
+<div class="pt-3 border-t border-[#26201A] flex flex-col gap-1.5">
+<div class="flex justify-between items-center text-xs text-[#A69B8D]">
+<span>货品原价小计</span>
+<span class="font-mono text-[#EDE4D8]">¥13,080.00</span>
+</div>
+<div class="flex justify-between items-center text-xs text-[#A69B8D]">
+<span>VIP 黑卡会员 85 折减免</span>
+<span class="font-mono text-emerald-400">- ¥1,962.00</span>
+</div>
+<div class="flex justify-between items-baseline pt-2 border-t border-[#26201A]/60">
+<div class="flex flex-col">
+<span class="text-xs font-semibold text-[#EDE4D8]">应付实收总额</span>
+<span class="text-[10px] text-[#A69B8D]">含侍茄服务费与养护温控税费</span>
+</div>
+<div class="flex items-baseline gap-1 font-mono text-[#C9975B]">
+<span class="text-sm font-bold">¥</span>
+<span class="text-3xl font-extrabold tracking-tight">11,118.00</span>
+</div>
+</div>
+</div>
+<!-- Action Footer Buttons -->
+<div class="flex items-center gap-2.5 pt-2">
+<button class="w-1/3 py-3 rounded-2xl bg-[#1F1A15] hover:bg-[#26201A] text-[#EDE4D8] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px]">pause_circle</span>
+<span>挂单暂存</span>
+</button>
+<button class="w-2/3 py-3 rounded-2xl bg-gradient-to-r from-[#C9975B] via-[#DFB277] to-[#C9975B] hover:brightness-110 text-[#1E1305] text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-[#C9975B]/20 transition-all active:scale-[0.99]">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+<span>确认扣款 ¥11,118.00</span>
+</button>
+</div>
+<!-- Print receipt option toggle -->
+<div class="flex items-center justify-between px-1 text-[11px] text-[#A69B8D]">
+<label class="flex items-center gap-2 cursor-pointer select-none">
+<input checked="" class="rounded bg-[#1F1A15] border-[#4A3F33] text-[#C9975B] focus:ring-0 w-3.5 h-3.5" type="checkbox"/>
+<span>完成交易后自动打印雪茄专属签单与品鉴卡</span>
+</label>
+<span class="font-mono text-[#A69B8D]/60">热敏打印机 #1 就绪</span>
+</div>
+</section>
+</div>
+</div>
+<script>
+  // Simple micro-interaction for shortcut listener (Space to trigger settle modal notification)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'F2') {
+      e.preventDefault();
+      const searchInput = document.querySelector('input[type="text"]');
+      if (searchInput) {
+        searchInput.focus();
+        searchInput.placeholder = '请使用红外扫码枪扫描雪茄环标条码...';
+      }
+    }
+  });
+</script></main></div></body></html>

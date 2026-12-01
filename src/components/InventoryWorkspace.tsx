@@ -1,8 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Edit3, PackageCheck, Search, X } from 'lucide-react';
+import { Edit3, ImagePlus, PackageCheck, Search, X } from 'lucide-react';
 import { NewProductInput, useCigarStore } from '../store/CigarStore';
 import { CigarCategory, CigarProduct } from '../types';
 import { CATEGORY_LABELS, formatCNY } from '../utils/format';
+import {
+  compressImageFile,
+  DEFAULT_CIGAR_IMAGE,
+  getProductImageUrl,
+} from '../utils/imageHelper';
 
 export const InventoryWorkspace: React.FC = () => {
   const { products, adjustProductStock, updateProduct } = useCigarStore();
@@ -23,6 +28,7 @@ export const InventoryWorkspace: React.FC = () => {
     ringGauge: 50,
     lengthMm: 140,
     strength: '中等',
+    imageUrl: '',
     humidorLocation: 'A-01',
     costPrice: 0,
     stickPrice: 0,
@@ -62,6 +68,7 @@ export const InventoryWorkspace: React.FC = () => {
       ringGauge: p.ringGauge,
       lengthMm: p.lengthMm,
       strength: p.strength,
+      imageUrl: p.imageUrl ?? '',
       humidorLocation: p.humidorLocation,
       costPrice: p.costPrice,
       stickPrice: p.stickPrice,
@@ -160,8 +167,20 @@ export const InventoryWorkspace: React.FC = () => {
               return (
                 <tr key={p.id} className="hover:bg-mahogany/40 transition-colors">
                   <td className="py-3.5 px-4">
-                    <div className="font-medium text-ivory">{p.name}</div>
-                    <div className="text-xs font-mono text-ash">{p.sku}</div>
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={getProductImageUrl(p.imageUrl)}
+                        alt={p.name}
+                        onError={(e) => {
+                          e.currentTarget.src = DEFAULT_CIGAR_IMAGE;
+                        }}
+                        className="w-9 h-9 rounded-lg object-cover bg-espresso border border-brass/20 shrink-0"
+                      />
+                      <div>
+                        <div className="font-medium text-ivory">{p.name}</div>
+                        <div className="text-xs font-mono text-ash">{p.sku}</div>
+                      </div>
+                    </div>
                   </td>
                   <td className="py-3.5 px-4 text-xs text-ash">
                     {p.origin}
@@ -300,6 +319,53 @@ export const InventoryWorkspace: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              {/* Product Image Upload */}
+              <div className="sm:col-span-2 flex items-center gap-3 p-3 rounded-xl bg-mahogany/70 border border-brass/15">
+                <div className="w-14 h-14 rounded-lg bg-espresso border border-brass/25 overflow-hidden shrink-0">
+                  <img
+                    src={getProductImageUrl(skuForm.imageUrl)}
+                    alt="商品预览"
+                    onError={(e) => {
+                      e.currentTarget.src = DEFAULT_CIGAR_IMAGE;
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="text-ash">产品图片 / 品牌 Logo（未上传将使用默认图）</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="px-3 py-1.5 rounded-lg bg-brass/15 hover:bg-brass text-brass hover:text-espresso border border-brass/30 font-medium inline-flex items-center gap-1 cursor-pointer transition-colors">
+                      <ImagePlus className="w-3.5 h-3.5" />
+                      <span>上传 / 更换图片</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const dataUrl = await compressImageFile(file);
+                            setSkuForm((prev) => ({ ...prev, imageUrl: dataUrl }));
+                          } catch {
+                            // Ignore invalid image
+                          }
+                        }}
+                      />
+                    </label>
+                    {skuForm.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSkuForm({ ...skuForm, imageUrl: '' })}
+                        className="px-2.5 py-1.5 rounded-lg bg-cedar text-ash hover:text-ivory border border-brass/15 cursor-pointer"
+                      >
+                        恢复默认图
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <div className="space-y-1">
                 <label className="text-ash">SKU 编码 *</label>
                 <input

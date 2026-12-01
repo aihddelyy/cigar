@@ -63,6 +63,7 @@ export interface NewProductInput {
   ringGauge: number;
   lengthMm: number;
   strength: string;
+  imageUrl?: string;
   humidorLocation: string;
   costPrice: number;
   stickPrice: number;
@@ -135,6 +136,11 @@ function loadInitialState(): PersistedState {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
       if (parsed.products && parsed.members && parsed.stockInRecords && parsed.saleOrders) {
+        const defaultImgById = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p.imageUrl]));
+        const products = parsed.products.map((p) => ({
+          ...p,
+          imageUrl: p.imageUrl ?? defaultImgById.get(p.id),
+        }));
         const staffList = parsed.staffList && parsed.staffList.length > 0 ? parsed.staffList : INITIAL_STAFF;
         const currentStaffId =
           parsed.currentStaffId === null
@@ -143,7 +149,7 @@ function loadInitialState(): PersistedState {
               ? parsed.currentStaffId
               : null;
         return {
-          products: parsed.products,
+          products,
           members: parsed.members,
           stockInRecords: parsed.stockInRecords,
           saleOrders: parsed.saleOrders,
@@ -386,6 +392,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       ringGauge: input.ringGauge,
       lengthMm: input.lengthMm,
       strength: input.strength,
+      imageUrl: input.imageUrl?.trim() || undefined,
       humidorLocation: input.humidorLocation.trim() || 'A-01',
       stockSticks: 0,
       lowStockThreshold: input.lowStockThreshold,
@@ -422,6 +429,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
               ringGauge: input.ringGauge,
               lengthMm: input.lengthMm,
               strength: input.strength,
+              imageUrl: input.imageUrl?.trim() || undefined,
               humidorLocation: input.humidorLocation.trim() || p.humidorLocation,
               costPrice: input.costPrice,
               stickPrice: input.stickPrice,

@@ -1,8 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { ArchiveRestore, CheckCircle2, Plus, X } from 'lucide-react';
+import { ArchiveRestore, CheckCircle2, ImagePlus, Plus, X } from 'lucide-react';
 import { useCigarStore } from '../store/CigarStore';
 import { CigarCategory, SaleUnit } from '../types';
 import { CATEGORY_LABELS, formatCNYDecimal, formatDateTime } from '../utils/format';
+import {
+  compressImageFile,
+  DEFAULT_CIGAR_IMAGE,
+  getProductImageUrl,
+} from '../utils/imageHelper';
 
 export const StockInWorkspace: React.FC = () => {
   const { products, stockInRecords, submitStockIn, createProduct } = useCigarStore();
@@ -29,6 +34,7 @@ export const StockInWorkspace: React.FC = () => {
     ringGauge: 50,
     lengthMm: 140,
     strength: '中等' as const,
+    imageUrl: '',
     humidorLocation: 'A-01',
     costPrice: 250,
     stickPrice: 380,
@@ -340,6 +346,53 @@ export const StockInWorkspace: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              {/* Product Image Upload */}
+              <div className="sm:col-span-2 flex items-center gap-3 p-3 rounded-xl bg-mahogany/70 border border-brass/15">
+                <div className="w-14 h-14 rounded-lg bg-espresso border border-brass/25 overflow-hidden shrink-0">
+                  <img
+                    src={getProductImageUrl(newSkuForm.imageUrl)}
+                    alt="商品预览"
+                    onError={(e) => {
+                      e.currentTarget.src = DEFAULT_CIGAR_IMAGE;
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="text-ash">产品图片 / 品牌 Logo（未上传将使用默认图）</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="px-3 py-1.5 rounded-lg bg-brass/15 hover:bg-brass text-brass hover:text-espresso border border-brass/30 font-medium inline-flex items-center gap-1 cursor-pointer transition-colors">
+                      <ImagePlus className="w-3.5 h-3.5" />
+                      <span>上传图片</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const dataUrl = await compressImageFile(file);
+                            setNewSkuForm((prev) => ({ ...prev, imageUrl: dataUrl }));
+                          } catch {
+                            // Ignore invalid image
+                          }
+                        }}
+                      />
+                    </label>
+                    {newSkuForm.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setNewSkuForm({ ...newSkuForm, imageUrl: '' })}
+                        className="px-2.5 py-1.5 rounded-lg bg-cedar text-ash hover:text-ivory border border-brass/15 cursor-pointer"
+                      >
+                        恢复默认图
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <div className="space-y-1">
                 <label className="text-ash">中文品名 *</label>
                 <input

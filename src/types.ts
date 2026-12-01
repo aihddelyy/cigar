@@ -34,6 +34,7 @@ export interface CigarProduct {
   lengthMm: number;
   strength: string;
   flavorNotes?: string;
+  imageUrl?: string;
   humidorLocation: string;
   /** Total remaining stock in single sticks (or bottles/servings for spirits) */
   stockSticks: number;

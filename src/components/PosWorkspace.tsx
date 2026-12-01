@@ -26,6 +26,7 @@ import {
   formatDiscountLabel,
   PAYMENT_METHOD_META,
 } from '../utils/format';
+import { DEFAULT_CIGAR_IMAGE, getProductImageUrl } from '../utils/imageHelper';
 
 const PAYMENT_OPTIONS: {
   id: PaymentMethod;
@@ -640,25 +641,37 @@ export const PosWorkspace: React.FC = () => {
                   key={p.id}
                   className="p-4 rounded-xl bg-cedar border border-brass/15 hover:border-brass/35 flex flex-col justify-between gap-3 transition-colors"
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-semibold text-ivory leading-snug">
-                          {p.name}
-                        </h3>
-                        <p className="text-[11px] text-ash truncate mt-0.5">{p.englishName}</p>
+                  <div className="space-y-2.5">
+                    <div className="flex items-start gap-3">
+                      <div className="w-12 h-12 rounded-lg bg-espresso border border-brass/20 overflow-hidden shrink-0 flex items-center justify-center">
+                        <img
+                          src={getProductImageUrl(p.imageUrl)}
+                          alt={p.name}
+                          onError={(e) => {
+                            e.currentTarget.src = DEFAULT_CIGAR_IMAGE;
+                          }}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
-                      <span
-                        className={`text-[11px] font-mono px-2 py-0.5 rounded border shrink-0 ${
-                          isOut
-                            ? 'bg-crimson/15 text-crimson border-crimson/30'
-                            : isLow
-                              ? 'bg-amber-aged/15 text-amber-aged border-amber-aged/30'
-                              : 'bg-sage/15 text-sage border-sage/30'
-                        }`}
-                      >
-                        {isOut ? '售罄' : `存 ${p.stockSticks}${p.unitLabel}`}
-                      </span>
+                      <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-semibold text-ivory leading-snug">
+                            {p.name}
+                          </h3>
+                          <p className="text-[11px] text-ash truncate mt-0.5">{p.englishName}</p>
+                        </div>
+                        <span
+                          className={`text-[11px] font-mono px-2 py-0.5 rounded border shrink-0 ${
+                            isOut
+                              ? 'bg-crimson/15 text-crimson border-crimson/30'
+                              : isLow
+                                ? 'bg-amber-aged/15 text-amber-aged border-amber-aged/30'
+                                : 'bg-sage/15 text-sage border-sage/30'
+                          }`}
+                        >
+                          {isOut ? '售罄' : `存 ${p.stockSticks}${p.unitLabel}`}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ash">

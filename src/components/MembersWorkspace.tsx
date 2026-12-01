@@ -201,7 +201,7 @@ export const MembersWorkspace: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 pt-2 border-t border-brass/10 text-xs">
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-brass/10 text-xs">
                     <div>
                       <span className="text-ash">储值余额</span>
                       <div className="font-mono text-sm font-bold text-sage mt-0.5">
@@ -209,15 +209,21 @@ export const MembersWorkspace: React.FC = () => {
                       </div>
                     </div>
                     <div>
-                      <span className="text-ash">待核销挂账 / 额度</span>
+                      <span className="text-ash">已挂账金额</span>
                       <div
                         className={`font-mono text-sm font-bold mt-0.5 ${
                           m.creditTab > 0 ? 'text-amber-aged' : 'text-ash'
                         }`}
                       >
-                        {formatCNYDecimal(m.creditTab)}{' '}
-                        <span className="text-xs font-normal text-ash">
-                          / {formatCNY(m.creditLimit)}
+                        {formatCNYDecimal(m.creditTab)}
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-ash">剩余可用额度</span>
+                      <div className="font-mono text-sm font-bold text-ivory mt-0.5">
+                        {formatCNY(Math.max(0, m.creditLimit - m.creditTab))}
+                        <span className="text-[11px] font-normal text-ash">
+                          /{formatCNY(m.creditLimit)}
                         </span>
                       </div>
                     </div>

@@ -88,7 +88,7 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
   const [selectedOrder, setSelectedOrder] = useState<SaleOrder | null>(null);
 
   const [ledgerSearch, setLedgerSearch] = useState('');
-  const [ledgerTypeFilter, setLedgerTypeFilter] = useState<LedgerTypeFilter>('topup');
+  const [ledgerTypeFilter, setLedgerTypeFilter] = useState<LedgerTypeFilter>('all');
 
   const matchesTimeFilter = (iso: string): boolean => {
     if (dateMode === 'all') return true;

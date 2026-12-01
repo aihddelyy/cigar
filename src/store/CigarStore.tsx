@@ -274,19 +274,35 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if ((input.paymentMethod === 'member_balance' || input.paymentMethod === 'member_credit') && !member) {
       return { ok: false, error: '会员扣款或会员挂账需先绑定一位会员' };
     }
+
+    const sticksNeededByProduct = new Map<string, number>();
     const orderItems = input.items.map((item) => {
       const prod = state.products.find((p) => p.id === item.productId)!;
+      const sticksPerUnit = item.unit === 'box' ? prod.boxSize : 1;
+      const sticksDeducted = sticksPerUnit * item.quantity;
+      sticksNeededByProduct.set(prod.id, (sticksNeededByProduct.get(prod.id) ?? 0) + sticksDeducted);
       const unitPrice = item.unit === 'box' ? prod.boxPrice : prod.stickPrice;
       return {
         productId: prod.id,
         productName: prod.name,
         unit: item.unit,
         quantity: item.quantity,
-        sticksDeducted: (item.unit === 'box' ? prod.boxSize : 1) * item.quantity,
+        sticksDeducted,
         unitPrice,
         lineSubtotal: unitPrice * item.quantity,
       };
     });
+
+    for (const [pid, needed] of sticksNeededByProduct.entries()) {
+      const prod = state.products.find((p) => p.id === pid);
+      if (!prod || needed > prod.stockSticks) {
+        return {
+          ok: false,
+          error: `「${prod?.name ?? '商品'}」库存不足（当前余 ${prod?.stockSticks ?? 0}）`,
+        };
+      }
+    }
+
     const subtotal = orderItems.reduce((s, i) => s + i.lineSubtotal, 0);
     const isGift = input.paymentMethod === 'gift';
     let finalAmount = subtotal;
@@ -301,6 +317,27 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     } else {
       finalAmount = Number(((subtotal * input.discountPercent) / 100).toFixed(2));
     }
+
+    if (member && input.paymentMethod === 'member_balance' && member.balance < finalAmount) {
+      return {
+        ok: false,
+        error: `会员储值余额不足（当前余额 ¥${member.balance.toFixed(2)}，应付 ¥${finalAmount.toFixed(2)}）`,
+      };
+    }
+
+    if (
+      member &&
+      input.paymentMethod === 'member_credit' &&
+      member.creditTab + finalAmount > member.creditLimit
+    ) {
+      const avail = Math.max(0, member.creditLimit - member.creditTab);
+      return {
+        ok: false,
+        error: `超出会员可用挂账额度（剩余可用额度 ¥${avail.toFixed(2)}）`,
+      };
+    }
+
+    const nowIso = new Date().toISOString();
     const order: SaleOrder = {
       id: `so-${Date.now()}`,
       orderNo: `CS-${Date.now().toString().slice(-6)}`,
@@ -314,12 +351,48 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       paymentMethod: input.paymentMethod,
       note: input.note,
       operator: operatorName,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
     };
-    setState((prev) => ({
-      ...prev,
-      saleOrders: [order, ...prev.saleOrders],
-    }));
+
+    setState((prev) => {
+      const nextProducts = prev.products.map((p) => {
+        const deduct = sticksNeededByProduct.get(p.id);
+        return deduct ? { ...p, stockSticks: p.stockSticks - deduct } : p;
+      });
+      let nextMembers = prev.members;
+      let nextLedger = prev.ledgerRecords;
+
+      if (member && (input.paymentMethod === 'member_balance' || input.paymentMethod === 'member_credit')) {
+        nextMembers = prev.members.map((m) => {
+          if (m.id !== member.id) return m;
+          if (input.paymentMethod === 'member_balance') {
+            return { ...m, balance: Number((m.balance - finalAmount).toFixed(2)) };
+          }
+          return { ...m, creditTab: Number((m.creditTab + finalAmount).toFixed(2)) };
+        });
+        nextLedger = [
+          {
+            id: `ml-${Date.now()}`,
+            memberId: member.id,
+            memberName: member.name,
+            type: input.paymentMethod === 'member_balance' ? 'consume_balance' : 'credit_charge',
+            amount: finalAmount,
+            note: `订单 ${order.orderNo} ${input.paymentMethod === 'member_balance' ? '会员扣款' : '会员挂账'}`,
+            operator: operatorName,
+            createdAt: nowIso,
+          },
+          ...prev.ledgerRecords,
+        ];
+      }
+
+      return {
+        ...prev,
+        products: nextProducts,
+        members: nextMembers,
+        saleOrders: [order, ...prev.saleOrders],
+        ledgerRecords: nextLedger,
+      };
+    });
     return { ok: true, order };
   };
 
@@ -471,11 +544,28 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return { ok: false, error: err instanceof Error ? err.message : '充值失败' };
       }
     }
+    if (amount <= 0) return { ok: false, error: '充值金额必须大于 0' };
+    const member = state.members.find((m) => m.id === memberId);
+    if (!member) return { ok: false, error: '未找到该会员' };
+    const nowIso = new Date().toISOString();
     setState((prev) => ({
       ...prev,
       members: prev.members.map((m) =>
         m.id === memberId ? { ...m, balance: Number((m.balance + amount).toFixed(2)) } : m,
       ),
+      ledgerRecords: [
+        {
+          id: `ml-${Date.now()}`,
+          memberId,
+          memberName: member.name,
+          type: 'topup',
+          amount,
+          note: note?.trim() || '会员储值充值',
+          operator: operatorName,
+          createdAt: nowIso,
+        },
+        ...prev.ledgerRecords,
+      ],
     }));
     return { ok: true };
   };
@@ -505,6 +595,16 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return { ok: false, error: err instanceof Error ? err.message : '还款失败' };
       }
     }
+    if (amount <= 0) return { ok: false, error: '还款金额必须大于 0' };
+    const member = state.members.find((m) => m.id === memberId);
+    if (!member) return { ok: false, error: '未找到该会员' };
+    if (amount > member.creditTab) {
+      return { ok: false, error: `还款金额不能超过当前挂账总额 (¥${member.creditTab.toFixed(2)})` };
+    }
+    if (via === 'balance' && amount > member.balance) {
+      return { ok: false, error: `储值余额不足 (当前余额 ¥${member.balance.toFixed(2)})` };
+    }
+    const nowIso = new Date().toISOString();
     setState((prev) => ({
       ...prev,
       members: prev.members.map((m) =>
@@ -516,6 +616,19 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             }
           : m,
       ),
+      ledgerRecords: [
+        {
+          id: `ml-${Date.now()}`,
+          memberId,
+          memberName: member.name,
+          type: via === 'balance' ? 'repay_balance' : 'repay_cash',
+          amount,
+          note: note?.trim() || (via === 'balance' ? '储值余额抵扣挂账' : '现金/转账核销挂账'),
+          operator: operatorName,
+          createdAt: nowIso,
+        },
+        ...prev.ledgerRecords,
+      ],
     }));
     return { ok: true };
   };

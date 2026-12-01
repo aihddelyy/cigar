@@ -66,6 +66,7 @@ export interface NewProductInput {
   ringGauge: number;
   lengthMm: number;
   strength: string;
+  flavorNotes?: string;
   imageUrl?: string;
   humidorLocation: string;
   costPrice: number;

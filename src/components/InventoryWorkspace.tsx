@@ -28,6 +28,7 @@ export const InventoryWorkspace: React.FC = () => {
     ringGauge: 50,
     lengthMm: 140,
     strength: '中等',
+    flavorNotes: '',
     imageUrl: '',
     humidorLocation: 'A-01',
     costPrice: 0,
@@ -68,6 +69,7 @@ export const InventoryWorkspace: React.FC = () => {
       ringGauge: p.ringGauge,
       lengthMm: p.lengthMm,
       strength: p.strength,
+      flavorNotes: p.flavorNotes ?? '',
       imageUrl: p.imageUrl ?? '',
       humidorLocation: p.humidorLocation,
       costPrice: p.costPrice,
@@ -422,6 +424,24 @@ export const InventoryWorkspace: React.FC = () => {
                   value={skuForm.humidorLocation}
                   onChange={(e) => setSkuForm({ ...skuForm, humidorLocation: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 font-mono text-ivory"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-ash">浓郁度</label>
+                <input
+                  value={skuForm.strength}
+                  onChange={(e) => setSkuForm({ ...skuForm, strength: e.target.value })}
+                  placeholder="如：淡醇、中等、浓郁、醇厚"
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-ash">风味特色</label>
+                <input
+                  value={skuForm.flavorNotes ?? ''}
+                  onChange={(e) => setSkuForm({ ...skuForm, flavorNotes: e.target.value })}
+                  placeholder="如：木质、咖啡"
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory"
                 />
               </div>
               <div className="space-y-1">

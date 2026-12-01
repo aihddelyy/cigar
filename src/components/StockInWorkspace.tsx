@@ -34,7 +34,8 @@ export const StockInWorkspace: React.FC = () => {
     category: 'classic_habano' as CigarCategory,
     ringGauge: 50,
     lengthMm: 140,
-    strength: '中等' as const,
+    strength: '中等',
+    flavorNotes: '',
     imageUrl: '',
     humidorLocation: 'A-01',
     costPrice: 250,
@@ -441,6 +442,24 @@ export const StockInWorkspace: React.FC = () => {
                 <input
                   value={newSkuForm.origin}
                   onChange={(e) => setNewSkuForm({ ...newSkuForm, origin: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-ash">浓郁度</label>
+                <input
+                  value={newSkuForm.strength}
+                  onChange={(e) => setNewSkuForm({ ...newSkuForm, strength: e.target.value })}
+                  placeholder="如：淡醇、中等、浓郁"
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-ash">风味特色</label>
+                <input
+                  value={newSkuForm.flavorNotes}
+                  onChange={(e) => setNewSkuForm({ ...newSkuForm, flavorNotes: e.target.value })}
+                  placeholder="如：木质、咖啡"
                   className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory"
                 />
               </div>

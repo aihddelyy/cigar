@@ -13,6 +13,7 @@ interface ProductPayload {
   ringGauge?: number;
   lengthMm?: number;
   strength?: string;
+  flavorNotes?: string;
   imageUrl?: string;
   humidorLocation?: string;
   costPrice?: number;
@@ -37,7 +38,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       category,
       ringGauge: body.ringGauge ?? 50,
       lengthMm: body.lengthMm ?? 140,
-      strength: body.strength ?? '中等',
+      strength: body.strength?.trim() || '中等',
+      flavorNotes: body.flavorNotes?.trim() || undefined,
       imageUrl: body.imageUrl?.trim() || undefined,
       humidorLocation: body.humidorLocation?.trim() || 'A-01',
       stockSticks: 0,
@@ -52,9 +54,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     await env.DB.prepare(
       `INSERT INTO products (
         id, sku, name, english_name, origin, category, ring_gauge, length_mm,
-        strength, image_url, humidor_location, stock_sticks, low_stock_threshold,
+        strength, flavor_notes, image_url, humidor_location, stock_sticks, low_stock_threshold,
         cost_price, stick_price, box_size, box_price, unit_label
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         prod.id,
@@ -66,6 +68,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         prod.ringGauge,
         prod.lengthMm,
         prod.strength,
+        prod.flavorNotes ?? null,
         prod.imageUrl ?? null,
         prod.humidorLocation,
         prod.stockSticks,
@@ -103,7 +106,7 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
     await env.DB.prepare(
       `UPDATE products
        SET sku = ?, name = ?, english_name = ?, origin = ?, category = ?,
-           ring_gauge = ?, length_mm = ?, strength = ?, image_url = ?,
+           ring_gauge = ?, length_mm = ?, strength = ?, flavor_notes = ?, image_url = ?,
            humidor_location = ?, cost_price = ?, stick_price = ?,
            box_size = ?, box_price = ?, low_stock_threshold = ?, unit_label = ?
        WHERE id = ?`,
@@ -116,7 +119,8 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
         category,
         body.ringGauge ?? 0,
         body.lengthMm ?? 0,
-        body.strength ?? '中等',
+        body.strength?.trim() || '中等',
+        body.flavorNotes?.trim() || null,
         body.imageUrl?.trim() || null,
         body.humidorLocation?.trim() || 'A-01',
         body.costPrice ?? 0,

@@ -78,17 +78,17 @@ export const InventoryWorkspace: React.FC = () => {
     });
   };
 
-  const handleSaveAdjust = (e: React.FormEvent) => {
+  const handleSaveAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adjustingProduct) return;
-    adjustProductStock(adjustingProduct.id, adjustStockVal);
+    await adjustProductStock(adjustingProduct.id, adjustStockVal);
     setAdjustingProduct(null);
   };
 
-  const handleSaveSku = (e: React.FormEvent) => {
+  const handleSaveSku = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSkuProduct || !skuForm.name.trim()) return;
-    updateProduct(editingSkuProduct.id, skuForm);
+    await updateProduct(editingSkuProduct.id, skuForm);
     setEditingSkuProduct(null);
   };
 

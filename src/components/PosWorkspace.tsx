@@ -209,9 +209,9 @@ export const PosWorkspace: React.FC = () => {
   const finalAmount = isGift ? 0 : Number(((subtotal * discountPercent) / 100).toFixed(2));
   const discountSaved = Number((subtotal - finalAmount).toFixed(2));
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
     setErrorMsg(null);
-    const res = checkoutOrder({
+    const res = await checkoutOrder({
       items: cart,
       memberId: selectedMemberId,
       discountPercent,
@@ -228,9 +228,9 @@ export const PosWorkspace: React.FC = () => {
     setCompletedOrder(res.order);
   };
 
-  const handleHoldBill = () => {
+  const handleHoldBill = async () => {
     if (cart.length === 0) return;
-    holdOrder({
+    await holdOrder({
       label: selectedMember ? `${selectedMember.name} 的挂单` : '散客挂单',
       memberId: selectedMemberId,
       discountPercent,
@@ -242,14 +242,14 @@ export const PosWorkspace: React.FC = () => {
     setMobileSheetOpen(false);
   };
 
-  const resumeHeldBill = (heldId: string) => {
+  const resumeHeldBill = async (heldId: string) => {
     const h = heldOrders.find((x) => x.id === heldId);
     if (!h) return;
     setCart(h.items);
     setSelectedMemberId(h.memberId);
     setDiscountPercent(h.discountPercent);
     setPaymentMethod(h.paymentMethod);
-    removeHeldOrder(heldId);
+    await removeHeldOrder(heldId);
     setHeldDrawerOpen(false);
   };
 

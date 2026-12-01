@@ -36,7 +36,7 @@ const MOBILE_NAV: { id: NavTab; label: string; icon: React.ComponentType<{ class
 ];
 
 export const LayoutShell: React.FC<LayoutShellProps> = ({ activeTab, onChangeTab, children }) => {
-  const { currentStaff, logout, products } = useCigarStore();
+  const { currentStaff, logout, products, storageMode } = useCigarStore();
   const lowStockCount = products.filter((p) => p.stockSticks <= p.lowStockThreshold).length;
   const staffName = currentStaff?.name ?? '未登录';
   const staffRoleLabel = currentStaff?.role === 'admin' ? '管理员' : '收银员';
@@ -123,7 +123,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ activeTab, onChangeTab
               </span>
               <span className="text-[11px] text-sage flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-sage inline-block" />
-                在线当班
+                {storageMode === 'd1' ? 'D1 云端同步' : '本地模式'}
               </span>
             </div>
           </button>

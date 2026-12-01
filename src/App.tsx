@@ -11,8 +11,16 @@ import { CigarStoreProvider, useCigarStore } from './store/CigarStore';
 import { NavTab } from './types';
 
 const MainRouter: React.FC = () => {
-  const { currentStaff } = useCigarStore();
+  const { currentStaff, isLoading } = useCigarStore();
   const [activeTab, setActiveTab] = useState<NavTab>('pos');
+
+  if (isLoading) {
+    return (
+      <div className="min-h-[100dvh] bg-espresso text-ivory flex items-center justify-center">
+        <div className="text-sm text-brass tracking-wider">正在连接云端数据库...</div>
+      </div>
+    );
+  }
 
   if (!currentStaff) {
     return <LoginScreen />;

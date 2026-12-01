@@ -58,20 +58,20 @@ export const StaffWorkspace: React.FC = () => {
     setFormOpen(true);
   };
 
-  const handleSaveStaff = (e: React.FormEvent) => {
+  const handleSaveStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     setModalError(null);
     if (!formState.name.trim()) return;
 
     if (editingStaff) {
-      const res = updateStaff(editingStaff.id, formState);
+      const res = await updateStaff(editingStaff.id, formState);
       if (!res.ok) {
         setModalError(res.error ?? '保存失败');
         return;
       }
       setFeedback({ type: 'ok', text: `已更新员工「${formState.name}」的资料与密码` });
     } else {
-      const created = createStaff(formState);
+      const created = await createStaff(formState);
       setFeedback({
         type: 'ok',
         text: `已新增${created.role === 'admin' ? '管理员' : '收银员'}「${created.name}」`,
@@ -80,10 +80,10 @@ export const StaffWorkspace: React.FC = () => {
     setFormOpen(false);
   };
 
-  const handleDelete = (s: StaffMember) => {
+  const handleDelete = async (s: StaffMember) => {
     setFeedback(null);
     if (!window.confirm(`确定要删除「${s.name}」吗？`)) return;
-    const res = deleteStaff(s.id);
+    const res = await deleteStaff(s.id);
     if (!res.ok) {
       setFeedback({ type: 'err', text: res.error ?? '删除失败' });
       return;

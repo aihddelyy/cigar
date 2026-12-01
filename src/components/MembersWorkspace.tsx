@@ -69,10 +69,10 @@ export const MembersWorkspace: React.FC = () => {
     return ledgerRecords.filter((r) => r.memberId === selectedMember.id);
   }, [ledgerRecords, selectedMember]);
 
-  const handleCreateMember = (e: React.FormEvent) => {
+  const handleCreateMember = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMemberForm.name.trim() || !newMemberForm.phone.trim()) return;
-    const created = createMember(newMemberForm);
+    const created = await createMember(newMemberForm);
     setSelectedMemberId(created.id);
     setNewMemberOpen(false);
     setNewMemberForm({
@@ -86,11 +86,11 @@ export const MembersWorkspace: React.FC = () => {
     });
   };
 
-  const handleTopUpSubmit = (e: React.FormEvent) => {
+  const handleTopUpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!topUpTarget) return;
     setModalError(null);
-    const res = topUpMember(topUpTarget.id, topUpAmount);
+    const res = await topUpMember(topUpTarget.id, topUpAmount);
     if (!res.ok) {
       setModalError(res.error ?? '充值失败');
       return;
@@ -98,11 +98,11 @@ export const MembersWorkspace: React.FC = () => {
     setTopUpTarget(null);
   };
 
-  const handleRepaySubmit = (e: React.FormEvent) => {
+  const handleRepaySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!repayTarget) return;
     setModalError(null);
-    const res = repayMemberCredit(repayTarget.id, repayAmount, repayVia);
+    const res = await repayMemberCredit(repayTarget.id, repayAmount, repayVia);
     if (!res.ok) {
       setModalError(res.error ?? '还款失败');
       return;
@@ -110,10 +110,10 @@ export const MembersWorkspace: React.FC = () => {
     setRepayTarget(null);
   };
 
-  const handleDiscountSubmit = (e: React.FormEvent) => {
+  const handleDiscountSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!discountTarget) return;
-    updateMemberDiscount(discountTarget.id, discountVal);
+    await updateMemberDiscount(discountTarget.id, discountVal);
     setDiscountTarget(null);
   };
 
@@ -129,10 +129,10 @@ export const MembersWorkspace: React.FC = () => {
     });
   };
 
-  const handleEditSubmit = (e: React.FormEvent) => {
+  const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editTarget || !editForm.name.trim()) return;
-    updateMember(editTarget.id, editForm);
+    await updateMember(editTarget.id, editForm);
     setEditTarget(null);
   };
 

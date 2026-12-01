@@ -9,10 +9,10 @@ export const LoginScreen: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const res = loginWithPassword(identifier, password);
+    const res = await loginWithPassword(identifier, password);
     if (!res.ok) {
       setError(res.error ?? '登录失败');
     }

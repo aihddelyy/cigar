@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   INITIAL_LEDGER_RECORDS,
   INITIAL_MEMBERS,
@@ -17,14 +17,14 @@ import {
   MemberTier,
   PaymentMethod,
   SaleOrder,
-  SaleOrderItem,
   SaleUnit,
   StaffMember,
   StaffRole,
   StockInRecord,
 } from '../types';
 
-const STORAGE_KEY = 'lacasa_cigar_erp_v5';
+const SESSION_KEY = 'lacasa_cigar_session_staff_id';
+const LOCAL_FALLBACK_KEY = 'lacasa_cigar_erp_v5';
 
 interface PersistedState {
   products: CigarProduct[];
@@ -34,7 +34,6 @@ interface PersistedState {
   ledgerRecords: MemberLedgerRecord[];
   heldOrders: HeldOrder[];
   staffList: StaffMember[];
-  currentStaffId: string | null;
 }
 
 export interface CheckoutInput {
@@ -100,67 +99,67 @@ export interface StaffInput {
 }
 
 interface CigarStoreContextValue extends PersistedState {
-  operatorName: string;
+  isLoading: boolean;
+  storageMode: 'd1' | 'local';
+  currentStaffId: string | null;
   currentStaff: StaffMember | null;
-  checkoutOrder: (input: CheckoutInput) => { ok: true; order: SaleOrder } | { ok: false; error: string };
-  submitStockIn: (input: StockInInput) => { ok: true; record: StockInRecord } | { ok: false; error: string };
-  createProduct: (input: NewProductInput) => CigarProduct;
-  updateProduct: (productId: string, input: NewProductInput) => void;
-  adjustProductStock: (productId: string, newStockSticks: number) => void;
-  createMember: (input: NewMemberInput) => Member;
-  updateMember: (memberId: string, input: UpdateMemberInput) => void;
-  topUpMember: (memberId: string, amount: number, note?: string) => { ok: boolean; error?: string };
+  operatorName: string;
+  checkoutOrder: (
+    input: CheckoutInput,
+  ) => Promise<{ ok: true; order: SaleOrder } | { ok: false; error: string }>;
+  submitStockIn: (
+    input: StockInInput,
+  ) => Promise<{ ok: true; record: StockInRecord } | { ok: false; error: string }>;
+  createProduct: (input: NewProductInput) => Promise<CigarProduct>;
+  updateProduct: (productId: string, input: NewProductInput) => Promise<void>;
+  adjustProductStock: (productId: string, newStockSticks: number) => Promise<void>;
+  createMember: (input: NewMemberInput) => Promise<Member>;
+  updateMember: (memberId: string, input: UpdateMemberInput) => Promise<void>;
+  topUpMember: (
+    memberId: string,
+    amount: number,
+    note?: string,
+  ) => Promise<{ ok: boolean; error?: string }>;
   repayMemberCredit: (
     memberId: string,
     amount: number,
     via: 'cash' | 'balance',
     note?: string,
-  ) => { ok: boolean; error?: string };
-  updateMemberDiscount: (memberId: string, discountPercent: number) => void;
-  createStaff: (input: StaffInput) => StaffMember;
-  updateStaff: (staffId: string, input: StaffInput) => { ok: boolean; error?: string };
-  deleteStaff: (staffId: string) => { ok: boolean; error?: string };
-  switchCurrentStaff: (staffId: string, pin?: string) => { ok: boolean; error?: string };
-  loginWithPassword: (identifier: string, password: string) => { ok: boolean; error?: string };
+  ) => Promise<{ ok: boolean; error?: string }>;
+  updateMemberDiscount: (memberId: string, discountPercent: number) => Promise<void>;
+  createStaff: (input: StaffInput) => Promise<StaffMember>;
+  updateStaff: (staffId: string, input: StaffInput) => Promise<{ ok: boolean; error?: string }>;
+  deleteStaff: (staffId: string) => Promise<{ ok: boolean; error?: string }>;
+  loginWithPassword: (
+    identifier: string,
+    password: string,
+  ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
-  holdOrder: (order: Omit<HeldOrder, 'id' | 'createdAt'>) => void;
-  removeHeldOrder: (heldId: string) => void;
+  holdOrder: (order: Omit<HeldOrder, 'id' | 'createdAt'>) => Promise<void>;
+  removeHeldOrder: (heldId: string) => Promise<void>;
 }
 
 const CigarStoreContext = createContext<CigarStoreContextValue | null>(null);
 
-function loadInitialState(): PersistedState {
+function loadLocalFallback(): PersistedState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(LOCAL_FALLBACK_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
-      if (parsed.products && parsed.members && parsed.stockInRecords && parsed.saleOrders) {
-        const defaultImgById = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p.imageUrl]));
-        const products = parsed.products.map((p) => ({
-          ...p,
-          imageUrl: p.imageUrl ?? defaultImgById.get(p.id),
-        }));
-        const staffList = parsed.staffList && parsed.staffList.length > 0 ? parsed.staffList : INITIAL_STAFF;
-        const currentStaffId =
-          parsed.currentStaffId === null
-            ? null
-            : parsed.currentStaffId && staffList.some((s) => s.id === parsed.currentStaffId)
-              ? parsed.currentStaffId
-              : null;
+      if (parsed.products && parsed.members) {
         return {
-          products,
+          products: parsed.products,
           members: parsed.members,
-          stockInRecords: parsed.stockInRecords,
-          saleOrders: parsed.saleOrders,
+          stockInRecords: parsed.stockInRecords ?? INITIAL_STOCKIN_RECORDS,
+          saleOrders: parsed.saleOrders ?? INITIAL_SALE_ORDERS,
           ledgerRecords: parsed.ledgerRecords ?? INITIAL_LEDGER_RECORDS,
           heldOrders: parsed.heldOrders ?? [],
-          staffList,
-          currentStaffId,
+          staffList: parsed.staffList ?? INITIAL_STAFF,
         };
       }
     }
   } catch {
-    // Fallback to seed data if localStorage is unavailable or corrupted
+    // ignore
   }
   return {
     products: INITIAL_PRODUCTS,
@@ -170,472 +169,411 @@ function loadInitialState(): PersistedState {
     ledgerRecords: INITIAL_LEDGER_RECORDS,
     heldOrders: [],
     staffList: INITIAL_STAFF,
-    currentStaffId: null,
   };
 }
 
-function generateSeqNo(prefix: string, count: number): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  const seq = String(count + 1).padStart(3, '0');
-  return `${prefix}-${y}${m}${d}-${seq}`;
+async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+  });
+  const data = (await res.json()) as T & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || `请求失败 (${res.status})`);
+  }
+  return data;
 }
 
 export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PersistedState>(loadInitialState);
-  const currentStaff = state.currentStaffId
-    ? state.staffList.find((s) => s.id === state.currentStaffId) ?? null
+  const [state, setState] = useState<PersistedState>(loadLocalFallback);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [storageMode, setStorageMode] = useState<'d1' | 'local'>('d1');
+  const [currentStaffId, setCurrentStaffId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(SESSION_KEY);
+    } catch {
+      return null;
+    }
+  });
+
+  const currentStaff = currentStaffId
+    ? state.staffList.find((s) => s.id === currentStaffId) ?? null
     : null;
   const operatorName = currentStaff
     ? `${currentStaff.name} (${currentStaff.role === 'admin' ? '管理员' : '收银员'})`
     : '未登录';
 
+  const refreshFromD1 = useCallback(async () => {
+    const data = await apiJson<PersistedState>('/api/bootstrap');
+    setState(data);
+    setStorageMode('d1');
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        await refreshFromD1();
+      } catch {
+        // If /api/bootstrap is not running (e.g. plain Vite dev without wrangler), stay on local fallback
+        if (active) setStorageMode('local');
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [refreshFromD1]);
+
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (currentStaffId) {
+        localStorage.setItem(SESSION_KEY, currentStaffId);
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+      }
     } catch {
-      // Ignore quota errors
+      // ignore
     }
-  }, [state]);
+  }, [currentStaffId]);
 
-  const checkoutOrder = (input: CheckoutInput): { ok: true; order: SaleOrder } | { ok: false; error: string } => {
-    if (input.items.length === 0) {
-      return { ok: false, error: '购物车为空，请先选择雪茄或饮品' };
+  useEffect(() => {
+    if (storageMode === 'local') {
+      try {
+        localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state));
+      } catch {
+        // ignore
+      }
+    }
+  }, [state, storageMode]);
+
+  const checkoutOrder = async (
+    input: CheckoutInput,
+  ): Promise<{ ok: true; order: SaleOrder } | { ok: false; error: string }> => {
+    if (storageMode === 'd1') {
+      try {
+        const res = await apiJson<{ order: SaleOrder }>('/api/checkout', {
+          method: 'POST',
+          body: JSON.stringify({ ...input, operator: operatorName }),
+        });
+        await refreshFromD1();
+        return { ok: true, order: res.order };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '结账失败' };
+      }
     }
 
+    // Local fallback
     const member = input.memberId ? state.members.find((m) => m.id === input.memberId) ?? null : null;
-
     if ((input.paymentMethod === 'member_balance' || input.paymentMethod === 'member_credit') && !member) {
       return { ok: false, error: '会员扣款或会员挂账需先绑定一位会员' };
     }
-
-    // Validate stock availability per product
-    const sticksNeededByProduct = new Map<string, number>();
-    const orderItems: SaleOrderItem[] = [];
-
-    for (const item of input.items) {
-      const prod = state.products.find((p) => p.id === item.productId);
-      if (!prod) {
-        return { ok: false, error: '部分商品已不存在，请刷新购物车' };
-      }
-      const sticksPerUnit = item.unit === 'box' ? prod.boxSize : 1;
-      const sticksDeducted = sticksPerUnit * item.quantity;
-      const prevNeeded = sticksNeededByProduct.get(prod.id) ?? 0;
-      const totalNeeded = prevNeeded + sticksDeducted;
-      if (totalNeeded > prod.stockSticks) {
-        return {
-          ok: false,
-          error: `「${prod.name}」库存不足（当前余 ${prod.stockSticks} ${prod.unitLabel}，需出库 ${totalNeeded} ${prod.unitLabel}）`,
-        };
-      }
-      sticksNeededByProduct.set(prod.id, totalNeeded);
-
+    const orderItems = input.items.map((item) => {
+      const prod = state.products.find((p) => p.id === item.productId)!;
       const unitPrice = item.unit === 'box' ? prod.boxPrice : prod.stickPrice;
-      orderItems.push({
+      return {
         productId: prod.id,
         productName: prod.name,
         unit: item.unit,
         quantity: item.quantity,
-        sticksDeducted,
+        sticksDeducted: (item.unit === 'box' ? prod.boxSize : 1) * item.quantity,
         unitPrice,
         lineSubtotal: unitPrice * item.quantity,
-      });
-    }
-
-    const subtotal = orderItems.reduce((sum, i) => sum + i.lineSubtotal, 0);
-    const clampedDiscount = Math.min(100, Math.max(10, input.discountPercent));
-    const discountedTotal = Number(((subtotal * clampedDiscount) / 100).toFixed(2));
+      };
+    });
+    const subtotal = orderItems.reduce((s, i) => s + i.lineSubtotal, 0);
     const isGift = input.paymentMethod === 'gift';
-    const finalAmount = isGift ? 0 : discountedTotal;
-    const discountAmount = isGift ? subtotal : Number((subtotal - finalAmount).toFixed(2));
-
-    if (member && input.paymentMethod === 'member_balance' && member.balance < finalAmount) {
-      return {
-        ok: false,
-        error: `会员储值余额不足（当前余额 ¥${member.balance.toFixed(2)}，应付 ¥${finalAmount.toFixed(2)}）`,
-      };
-    }
-
-    if (
-      member &&
-      input.paymentMethod === 'member_credit' &&
-      member.creditTab + finalAmount > member.creditLimit
-    ) {
-      const availableCredit = Math.max(0, member.creditLimit - member.creditTab);
-      return {
-        ok: false,
-        error: `超出会员可用挂账额度（剩余可用额度 ¥${availableCredit.toFixed(2)}）`,
-      };
-    }
-
-    const nowIso = new Date().toISOString();
-    const newOrder: SaleOrder = {
+    const finalAmount = isGift ? 0 : Number(((subtotal * input.discountPercent) / 100).toFixed(2));
+    const order: SaleOrder = {
       id: `so-${Date.now()}`,
-      orderNo: generateSeqNo('CS', state.saleOrders.length),
+      orderNo: `CS-${Date.now().toString().slice(-6)}`,
       memberId: member?.id ?? null,
-      memberName: member ? member.name : '散客',
+      memberName: member?.name ?? '散客',
       items: orderItems,
       subtotal,
-      discountPercent: isGift ? 0 : clampedDiscount,
-      discountAmount,
+      discountPercent: isGift ? 0 : input.discountPercent,
+      discountAmount: Number((subtotal - finalAmount).toFixed(2)),
       finalAmount,
       paymentMethod: input.paymentMethod,
-      note: input.note?.trim() || undefined,
+      note: input.note,
       operator: operatorName,
-      createdAt: nowIso,
+      createdAt: new Date().toISOString(),
     };
-
-    const nextProducts = state.products.map((p) => {
-      const deduct = sticksNeededByProduct.get(p.id);
-      return deduct ? { ...p, stockSticks: p.stockSticks - deduct } : p;
-    });
-
-    let nextMembers = state.members;
-    let nextLedger = state.ledgerRecords;
-
-    if (member && (input.paymentMethod === 'member_balance' || input.paymentMethod === 'member_credit')) {
-      nextMembers = state.members.map((m) => {
-        if (m.id !== member.id) return m;
-        if (input.paymentMethod === 'member_balance') {
-          return { ...m, balance: Number((m.balance - finalAmount).toFixed(2)) };
-        }
-        return { ...m, creditTab: Number((m.creditTab + finalAmount).toFixed(2)) };
-      });
-
-      const ledgerEntry: MemberLedgerRecord = {
-        id: `ml-${Date.now()}`,
-        memberId: member.id,
-        memberName: member.name,
-        type: input.paymentMethod === 'member_balance' ? 'consume_balance' : 'credit_charge',
-        amount: finalAmount,
-        note: `订单 ${newOrder.orderNo} ${input.paymentMethod === 'member_balance' ? '会员扣款' : '会员挂账'}`,
-        operator: operatorName,
-        createdAt: nowIso,
-      };
-      nextLedger = [ledgerEntry, ...state.ledgerRecords];
-    }
-
     setState((prev) => ({
       ...prev,
-      products: nextProducts,
-      members: nextMembers,
-      saleOrders: [newOrder, ...prev.saleOrders],
-      ledgerRecords: nextLedger,
+      saleOrders: [order, ...prev.saleOrders],
     }));
-
-    return { ok: true, order: newOrder };
+    return { ok: true, order };
   };
 
-  const submitStockIn = (
+  const submitStockIn = async (
     input: StockInInput,
-  ): { ok: true; record: StockInRecord } | { ok: false; error: string } => {
-    const prod = state.products.find((p) => p.id === input.productId);
-    if (!prod) {
-      return { ok: false, error: '请选择有效的雪茄商品' };
+  ): Promise<{ ok: true; record: StockInRecord } | { ok: false; error: string }> => {
+    if (storageMode === 'd1') {
+      try {
+        const res = await apiJson<{ record: StockInRecord }>('/api/stockin', {
+          method: 'POST',
+          body: JSON.stringify({ ...input, operator: operatorName }),
+        });
+        await refreshFromD1();
+        return { ok: true, record: res.record };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '入库失败' };
+      }
     }
-    if (input.quantity <= 0) {
-      return { ok: false, error: '入库数量必须大于 0' };
-    }
-    if (input.unitCost < 0) {
-      return { ok: false, error: '进货单价不能为负数' };
-    }
-
+    const prod = state.products.find((p) => p.id === input.productId)!;
     const sticksAdded = input.unit === 'box' ? input.quantity * prod.boxSize : input.quantity;
-    const totalCost = Number((input.quantity * input.unitCost).toFixed(2));
-    const unitCostPerStick = sticksAdded > 0 ? Number((totalCost / sticksAdded).toFixed(2)) : prod.costPrice;
-
     const record: StockInRecord = {
       id: `si-${Date.now()}`,
-      batchNo: generateSeqNo('IN', state.stockInRecords.length),
+      batchNo: `IN-${Date.now().toString().slice(-6)}`,
       productId: prod.id,
       productName: prod.name,
       unit: input.unit,
       quantityInput: input.quantity,
       sticksAdded,
       unitCost: input.unitCost,
-      totalCost,
-      humidorLocation: input.humidorLocation.trim() || prod.humidorLocation,
+      totalCost: input.quantity * input.unitCost,
+      humidorLocation: input.humidorLocation || prod.humidorLocation,
       operator: operatorName,
-      note: input.note?.trim() || undefined,
+      note: input.note,
       createdAt: new Date().toISOString(),
     };
-
     setState((prev) => ({
       ...prev,
       products: prev.products.map((p) =>
-        p.id === prod.id
-          ? {
-              ...p,
-              stockSticks: p.stockSticks + sticksAdded,
-              humidorLocation: record.humidorLocation,
-              costPrice: unitCostPerStick > 0 ? unitCostPerStick : p.costPrice,
-            }
-          : p,
+        p.id === prod.id ? { ...p, stockSticks: p.stockSticks + sticksAdded } : p,
       ),
       stockInRecords: [record, ...prev.stockInRecords],
     }));
-
     return { ok: true, record };
   };
 
-  const createProduct = (input: NewProductInput): CigarProduct => {
+  const createProduct = async (input: NewProductInput): Promise<CigarProduct> => {
+    if (storageMode === 'd1') {
+      const res = await apiJson<{ product: CigarProduct }>('/api/products', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+      await refreshFromD1();
+      return res.product;
+    }
     const prod: CigarProduct = {
       id: `p-${Date.now()}`,
-      sku: input.sku.trim() || `CG-${Date.now().toString().slice(-5)}`,
-      name: input.name.trim(),
-      englishName: input.englishName.trim() || input.name.trim(),
-      origin: input.origin.trim() || '古巴',
-      category: input.category,
-      ringGauge: input.ringGauge,
-      lengthMm: input.lengthMm,
-      strength: input.strength,
-      imageUrl: input.imageUrl?.trim() || undefined,
-      humidorLocation: input.humidorLocation.trim() || 'A-01',
+      ...input,
       stockSticks: 0,
-      lowStockThreshold: input.lowStockThreshold,
-      costPrice: input.costPrice,
-      stickPrice: input.stickPrice,
-      boxSize: input.boxSize,
-      boxPrice: input.boxPrice,
       unitLabel: input.category === 'spirits' ? '杯' : '支',
     };
     setState((prev) => ({ ...prev, products: [prod, ...prev.products] }));
     return prod;
   };
 
-  const adjustProductStock = (productId: string, newStockSticks: number) => {
-    const safeStock = Math.max(0, Math.floor(newStockSticks));
-    setState((prev) => ({
-      ...prev,
-      products: prev.products.map((p) => (p.id === productId ? { ...p, stockSticks: safeStock } : p)),
-    }));
-  };
-
-  const updateProduct = (productId: string, input: NewProductInput) => {
+  const updateProduct = async (productId: string, input: NewProductInput): Promise<void> => {
+    if (storageMode === 'd1') {
+      await apiJson('/api/products', {
+        method: 'PUT',
+        body: JSON.stringify({ id: productId, ...input }),
+      });
+      await refreshFromD1();
+      return;
+    }
     setState((prev) => ({
       ...prev,
       products: prev.products.map((p) =>
-        p.id === productId
-          ? {
-              ...p,
-              sku: input.sku.trim() || p.sku,
-              name: input.name.trim() || p.name,
-              englishName: input.englishName.trim() || input.name.trim() || p.englishName,
-              origin: input.origin.trim() || p.origin,
-              category: input.category,
-              ringGauge: input.ringGauge,
-              lengthMm: input.lengthMm,
-              strength: input.strength,
-              imageUrl: input.imageUrl?.trim() || undefined,
-              humidorLocation: input.humidorLocation.trim() || p.humidorLocation,
-              costPrice: input.costPrice,
-              stickPrice: input.stickPrice,
-              boxSize: Math.max(1, input.boxSize),
-              boxPrice: input.boxPrice,
-              lowStockThreshold: input.lowStockThreshold,
-              unitLabel: input.category === 'spirits' ? '杯' : '支',
-            }
-          : p,
+        p.id === productId ? { ...p, ...input, unitLabel: input.category === 'spirits' ? '杯' : '支' } : p,
       ),
     }));
   };
 
-  const createMember = (input: NewMemberInput): Member => {
-    const member: Member = {
-      id: `m-${Date.now()}`,
-      name: input.name.trim(),
-      phone: input.phone.trim(),
-      tier: input.tier,
-      defaultDiscountPercent: input.defaultDiscountPercent,
-      balance: Math.max(0, input.initialBalance),
-      creditTab: 0,
-      creditLimit: Math.max(0, input.creditLimit),
-      lockerNumber: input.lockerNumber?.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    };
-
-    const nextLedger =
-      member.balance > 0
-        ? [
-            {
-              id: `ml-${Date.now()}`,
-              memberId: member.id,
-              memberName: member.name,
-              type: 'topup' as const,
-              amount: member.balance,
-              note: '开卡初始储值',
-              operator: operatorName,
-              createdAt: new Date().toISOString(),
-            },
-            ...state.ledgerRecords,
-          ]
-        : state.ledgerRecords;
-
+  const adjustProductStock = async (productId: string, newStockSticks: number): Promise<void> => {
+    if (storageMode === 'd1') {
+      await apiJson('/api/products', {
+        method: 'PUT',
+        body: JSON.stringify({ id: productId, action: 'adjust_stock', stockSticks: newStockSticks }),
+      });
+      await refreshFromD1();
+      return;
+    }
     setState((prev) => ({
       ...prev,
-      members: [member, ...prev.members],
-      ledgerRecords: nextLedger,
+      products: prev.products.map((p) =>
+        p.id === productId ? { ...p, stockSticks: Math.max(0, Math.floor(newStockSticks)) } : p,
+      ),
     }));
+  };
+
+  const createMember = async (input: NewMemberInput): Promise<Member> => {
+    if (storageMode === 'd1') {
+      const res = await apiJson<{ member: Member }>('/api/members', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, operator: operatorName }),
+      });
+      await refreshFromD1();
+      return res.member;
+    }
+    const member: Member = {
+      id: `m-${Date.now()}`,
+      name: input.name,
+      phone: input.phone,
+      tier: input.tier,
+      defaultDiscountPercent: input.defaultDiscountPercent,
+      balance: input.initialBalance,
+      creditTab: 0,
+      creditLimit: input.creditLimit,
+      lockerNumber: input.lockerNumber,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({ ...prev, members: [member, ...prev.members] }));
     return member;
   };
 
-  const topUpMember = (memberId: string, amount: number, note?: string) => {
-    if (amount <= 0) return { ok: false, error: '充值金额必须大于 0' };
-    const member = state.members.find((m) => m.id === memberId);
-    if (!member) return { ok: false, error: '未找到该会员' };
+  const updateMember = async (memberId: string, input: UpdateMemberInput): Promise<void> => {
+    if (storageMode === 'd1') {
+      await apiJson('/api/members', {
+        method: 'PUT',
+        body: JSON.stringify({ action: 'update', id: memberId, ...input }),
+      });
+      await refreshFromD1();
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      members: prev.members.map((m) => (m.id === memberId ? { ...m, ...input } : m)),
+    }));
+  };
 
-    const nowIso = new Date().toISOString();
+  const topUpMember = async (memberId: string, amount: number, note?: string) => {
+    if (storageMode === 'd1') {
+      try {
+        await apiJson('/api/members', {
+          method: 'PUT',
+          body: JSON.stringify({ action: 'topup', id: memberId, amount, note, operator: operatorName }),
+        });
+        await refreshFromD1();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '充值失败' };
+      }
+    }
     setState((prev) => ({
       ...prev,
       members: prev.members.map((m) =>
         m.id === memberId ? { ...m, balance: Number((m.balance + amount).toFixed(2)) } : m,
       ),
-      ledgerRecords: [
-        {
-          id: `ml-${Date.now()}`,
-          memberId,
-          memberName: member.name,
-          type: 'topup',
-          amount,
-          note: note?.trim() || '会员储值充值',
-          operator: operatorName,
-          createdAt: nowIso,
-        },
-        ...prev.ledgerRecords,
-      ],
     }));
     return { ok: true };
   };
 
-  const repayMemberCredit = (
+  const repayMemberCredit = async (
     memberId: string,
     amount: number,
     via: 'cash' | 'balance',
     note?: string,
   ) => {
-    if (amount <= 0) return { ok: false, error: '还款金额必须大于 0' };
-    const member = state.members.find((m) => m.id === memberId);
-    if (!member) return { ok: false, error: '未找到该会员' };
-    if (amount > member.creditTab) {
-      return { ok: false, error: `还款金额不能超过当前挂账总额 (¥${member.creditTab.toFixed(2)})` };
+    if (storageMode === 'd1') {
+      try {
+        await apiJson('/api/members', {
+          method: 'PUT',
+          body: JSON.stringify({
+            action: 'repay',
+            id: memberId,
+            amount,
+            via,
+            note,
+            operator: operatorName,
+          }),
+        });
+        await refreshFromD1();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '还款失败' };
+      }
     }
-    if (via === 'balance' && amount > member.balance) {
-      return { ok: false, error: `储值余额不足 (当前余额 ¥${member.balance.toFixed(2)})` };
-    }
-
-    const nowIso = new Date().toISOString();
-    setState((prev) => ({
-      ...prev,
-      members: prev.members.map((m) => {
-        if (m.id !== memberId) return m;
-        return {
-          ...m,
-          creditTab: Number((m.creditTab - amount).toFixed(2)),
-          balance: via === 'balance' ? Number((m.balance - amount).toFixed(2)) : m.balance,
-        };
-      }),
-      ledgerRecords: [
-        {
-          id: `ml-${Date.now()}`,
-          memberId,
-          memberName: member.name,
-          type: via === 'balance' ? 'repay_balance' : 'repay_cash',
-          amount,
-          note: note?.trim() || (via === 'balance' ? '储值余额抵扣挂账' : '现金/转账核销挂账'),
-          operator: operatorName,
-          createdAt: nowIso,
-        },
-        ...prev.ledgerRecords,
-      ],
-    }));
-    return { ok: true };
-  };
-
-  const updateMemberDiscount = (memberId: string, discountPercent: number) => {
-    const safe = Math.min(100, Math.max(10, Math.round(discountPercent)));
-    setState((prev) => ({
-      ...prev,
-      members: prev.members.map((m) =>
-        m.id === memberId ? { ...m, defaultDiscountPercent: safe } : m,
-      ),
-    }));
-  };
-
-  const updateMember = (memberId: string, input: UpdateMemberInput) => {
-    const safeDiscount = Math.min(100, Math.max(10, Math.round(input.defaultDiscountPercent)));
     setState((prev) => ({
       ...prev,
       members: prev.members.map((m) =>
         m.id === memberId
           ? {
               ...m,
-              name: input.name.trim() || m.name,
-              phone: input.phone.trim() || m.phone,
-              tier: input.tier,
-              defaultDiscountPercent: safeDiscount,
-              creditLimit: Math.max(0, input.creditLimit),
-              lockerNumber: input.lockerNumber?.trim() || undefined,
+              creditTab: Number((m.creditTab - amount).toFixed(2)),
+              balance: via === 'balance' ? Number((m.balance - amount).toFixed(2)) : m.balance,
             }
           : m,
       ),
     }));
+    return { ok: true };
   };
 
-  const createStaff = (input: StaffInput): StaffMember => {
+  const updateMemberDiscount = async (memberId: string, discountPercent: number) => {
+    if (storageMode === 'd1') {
+      await apiJson('/api/members', {
+        method: 'PUT',
+        body: JSON.stringify({ action: 'discount', id: memberId, discountPercent }),
+      });
+      await refreshFromD1();
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      members: prev.members.map((m) =>
+        m.id === memberId ? { ...m, defaultDiscountPercent: discountPercent } : m,
+      ),
+    }));
+  };
+
+  const createStaff = async (input: StaffInput): Promise<StaffMember> => {
+    if (storageMode === 'd1') {
+      const res = await apiJson<{ staff: StaffMember }>('/api/staff', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+      await refreshFromD1();
+      return res.staff;
+    }
     const staff: StaffMember = {
       id: `st-${Date.now()}`,
-      name: input.name.trim(),
-      phone: input.phone.trim(),
-      role: input.role,
-      pin: input.pin.trim() || '1234',
-      active: input.active,
+      ...input,
       createdAt: new Date().toISOString(),
     };
     setState((prev) => ({ ...prev, staffList: [...prev.staffList, staff] }));
     return staff;
   };
 
-  const updateStaff = (staffId: string, input: StaffInput): { ok: boolean; error?: string } => {
-    const target = state.staffList.find((s) => s.id === staffId);
-    if (!target) return { ok: false, error: '未找到该员工' };
-    const adminCount = state.staffList.filter((s) => s.role === 'admin' && s.active).length;
-    if (
-      target.role === 'admin' &&
-      target.active &&
-      (input.role !== 'admin' || !input.active) &&
-      adminCount <= 1
-    ) {
-      return { ok: false, error: '系统至少需要保留 1 名在岗管理员' };
+  const updateStaff = async (staffId: string, input: StaffInput) => {
+    if (storageMode === 'd1') {
+      try {
+        await apiJson('/api/staff', {
+          method: 'PUT',
+          body: JSON.stringify({ id: staffId, ...input }),
+        });
+        await refreshFromD1();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '更新失败' };
+      }
     }
     setState((prev) => ({
       ...prev,
-      staffList: prev.staffList.map((s) =>
-        s.id === staffId
-          ? {
-              ...s,
-              name: input.name.trim() || s.name,
-              phone: input.phone.trim() || s.phone,
-              role: input.role,
-              pin: input.pin.trim() || s.pin,
-              active: input.active,
-            }
-          : s,
-      ),
+      staffList: prev.staffList.map((s) => (s.id === staffId ? { ...s, ...input } : s)),
     }));
     return { ok: true };
   };
 
-  const deleteStaff = (staffId: string): { ok: boolean; error?: string } => {
-    if (staffId === state.currentStaffId) {
-      return { ok: false, error: '不能删除当前正在当班的账号，请先切换当班人员' };
+  const deleteStaff = async (staffId: string) => {
+    if (staffId === currentStaffId) {
+      return { ok: false, error: '不能删除当前正在登录的账号' };
     }
-    const target = state.staffList.find((s) => s.id === staffId);
-    if (!target) return { ok: false, error: '未找到该员工' };
-    const adminCount = state.staffList.filter((s) => s.role === 'admin').length;
-    if (target.role === 'admin' && adminCount <= 1) {
-      return { ok: false, error: '系统至少需要保留 1 名管理员账号' };
+    if (storageMode === 'd1') {
+      try {
+        await apiJson(`/api/staff?id=${encodeURIComponent(staffId)}`, { method: 'DELETE' });
+        await refreshFromD1();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '删除失败' };
+      }
     }
     setState((prev) => ({
       ...prev,
@@ -644,44 +582,39 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return { ok: true };
   };
 
-  const switchCurrentStaff = (staffId: string, pin?: string): { ok: boolean; error?: string } => {
-    const target = state.staffList.find((s) => s.id === staffId);
-    if (!target) return { ok: false, error: '未找到该员工' };
-    if (!target.active) return { ok: false, error: '该账号已停用，无法切换上岗' };
-    if (pin !== undefined && pin !== target.pin) {
-      return { ok: false, error: '登录密码不正确' };
+  const loginWithPassword = async (identifier: string, password: string) => {
+    if (storageMode === 'd1') {
+      try {
+        const res = await apiJson<{ staff: StaffMember }>('/api/login', {
+          method: 'POST',
+          body: JSON.stringify({ identifier, password }),
+        });
+        setCurrentStaffId(res.staff.id);
+        await refreshFromD1();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '登录失败' };
+      }
     }
-    setState((prev) => ({ ...prev, currentStaffId: target.id }));
-    return { ok: true };
-  };
-
-  const loginWithPassword = (
-    identifier: string,
-    password: string,
-  ): { ok: boolean; error?: string } => {
     const q = identifier.trim();
-    if (!q || !password.trim()) {
-      return { ok: false, error: '请输入账号和密码' };
-    }
     const target = state.staffList.find((s) => s.name === q || s.phone === q);
-    if (!target) {
-      return { ok: false, error: '未找到该管理员或收银员账号' };
-    }
-    if (!target.active) {
-      return { ok: false, error: '该账号已被停用，请联系管理员' };
-    }
-    if (target.pin !== password) {
-      return { ok: false, error: '密码错误，请重试' };
-    }
-    setState((prev) => ({ ...prev, currentStaffId: target.id }));
+    if (!target) return { ok: false, error: '未找到该管理员或收银员账号' };
+    if (!target.active) return { ok: false, error: '该账号已被停用' };
+    if (target.pin !== password) return { ok: false, error: '密码错误，请重试' };
+    setCurrentStaffId(target.id);
     return { ok: true };
   };
 
   const logout = () => {
-    setState((prev) => ({ ...prev, currentStaffId: null }));
+    setCurrentStaffId(null);
   };
 
-  const holdOrder = (order: Omit<HeldOrder, 'id' | 'createdAt'>) => {
+  const holdOrder = async (order: Omit<HeldOrder, 'id' | 'createdAt'>) => {
+    if (storageMode === 'd1') {
+      await apiJson('/api/held', { method: 'POST', body: JSON.stringify(order) });
+      await refreshFromD1();
+      return;
+    }
     const held: HeldOrder = {
       ...order,
       id: `hold-${Date.now()}`,
@@ -690,7 +623,12 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setState((prev) => ({ ...prev, heldOrders: [held, ...prev.heldOrders] }));
   };
 
-  const removeHeldOrder = (heldId: string) => {
+  const removeHeldOrder = async (heldId: string) => {
+    if (storageMode === 'd1') {
+      await apiJson(`/api/held?id=${encodeURIComponent(heldId)}`, { method: 'DELETE' });
+      await refreshFromD1();
+      return;
+    }
     setState((prev) => ({
       ...prev,
       heldOrders: prev.heldOrders.filter((h) => h.id !== heldId),
@@ -701,8 +639,11 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     <CigarStoreContext.Provider
       value={{
         ...state,
-        operatorName,
+        isLoading,
+        storageMode,
+        currentStaffId,
         currentStaff,
+        operatorName,
         checkoutOrder,
         submitStockIn,
         createProduct,
@@ -716,7 +657,6 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         createStaff,
         updateStaff,
         deleteStaff,
-        switchCurrentStaff,
         loginWithPassword,
         logout,
         holdOrder,

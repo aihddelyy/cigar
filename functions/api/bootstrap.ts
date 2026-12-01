@@ -1,0 +1,129 @@
+import { Env, jsonError, jsonOk } from './_helpers';
+import { ensureSeeded } from './_seed';
+
+export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
+  try {
+    await ensureSeeded(env.DB);
+
+    const [productsRes, membersRes, staffRes, ordersRes, stockInRes, ledgerRes, heldRes] =
+      await Promise.all([
+        env.DB.prepare('SELECT * FROM products ORDER BY rowid ASC').all(),
+        env.DB.prepare('SELECT * FROM members ORDER BY created_at DESC').all(),
+        env.DB.prepare('SELECT * FROM staff ORDER BY created_at ASC').all(),
+        env.DB.prepare('SELECT * FROM sale_orders ORDER BY created_at DESC').all(),
+        env.DB.prepare('SELECT * FROM stock_in_records ORDER BY created_at DESC').all(),
+        env.DB.prepare('SELECT * FROM member_ledger_records ORDER BY created_at DESC').all(),
+        env.DB.prepare('SELECT * FROM held_orders ORDER BY created_at DESC').all(),
+      ]);
+
+    const products = (productsRes.results ?? []).map((r: Record<string, unknown>) => ({
+      id: r.id,
+      sku: r.sku,
+      name: r.name,
+      englishName: r.english_name,
+      origin: r.origin,
+      category: r.category,
+      ringGauge: r.ring_gauge,
+      lengthMm: r.length_mm,
+      strength: r.strength,
+      flavorNotes: r.flavor_notes ?? undefined,
+      imageUrl: r.image_url ?? undefined,
+      humidorLocation: r.humidor_location,
+      stockSticks: r.stock_sticks,
+      lowStockThreshold: r.low_stock_threshold,
+      costPrice: r.cost_price,
+      stickPrice: r.stick_price,
+      boxSize: r.box_size,
+      boxPrice: r.box_price,
+      unitLabel: r.unit_label,
+    }));
+
+    const members = (membersRes.results ?? []).map((r: Record<string, unknown>) => ({
+      id: r.id,
+      name: r.name,
+      phone: r.phone,
+      tier: r.tier,
+      defaultDiscountPercent: r.default_discount_percent,
+      balance: r.balance,
+      creditTab: r.credit_tab,
+      creditLimit: r.credit_limit,
+      lockerNumber: r.locker_number ?? undefined,
+      createdAt: r.created_at,
+    }));
+
+    const staffList = (staffRes.results ?? []).map((r: Record<string, unknown>) => ({
+      id: r.id,
+      name: r.name,
+      phone: r.phone,
+      role: r.role,
+      pin: r.pin,
+      active: Boolean(r.active),
+      createdAt: r.created_at,
+    }));
+
+    const saleOrders = (ordersRes.results ?? []).map((r: Record<string, unknown>) => ({
+      id: r.id,
+      orderNo: r.order_no,
+      memberId: r.member_id ?? null,
+      memberName: r.member_name,
+      items: JSON.parse(String(r.items_json || '[]')),
+      subtotal: r.subtotal,
+      discountPercent: r.discount_percent,
+      discountAmount: r.discount_amount,
+      finalAmount: r.final_amount,
+      paymentMethod: r.payment_method,
+      note: r.note ?? undefined,
+      operator: r.operator,
+      createdAt: r.created_at,
+    }));
+
+    const stockInRecords = (stockInRes.results ?? []).map((r: Record<string, unknown>) => ({
+      id: r.id,
+      batchNo: r.batch_no,
+      productId: r.product_id,
+      productName: r.product_name,
+      unit: r.unit,
+      quantityInput: r.quantity_input,
+      sticksAdded: r.sticks_added,
+      unitCost: r.unit_cost,
+      totalCost: r.total_cost,
+      humidorLocation: r.humidor_location,
+      operator: r.operator,
+      note: r.note ?? undefined,
+      createdAt: r.created_at,
+    }));
+
+    const ledgerRecords = (ledgerRes.results ?? []).map((r: Record<string, unknown>) => ({
+      id: r.id,
+      memberId: r.member_id,
+      memberName: r.member_name,
+      type: r.type,
+      amount: r.amount,
+      note: r.note ?? undefined,
+      operator: r.operator,
+      createdAt: r.created_at,
+    }));
+
+    const heldOrders = (heldRes.results ?? []).map((r: Record<string, unknown>) => ({
+      id: r.id,
+      label: r.label,
+      memberId: r.member_id ?? null,
+      discountPercent: r.discount_percent,
+      paymentMethod: r.payment_method,
+      items: JSON.parse(String(r.items_json || '[]')),
+      createdAt: r.created_at,
+    }));
+
+    return jsonOk({
+      products,
+      members,
+      staffList,
+      saleOrders,
+      stockInRecords,
+      ledgerRecords,
+      heldOrders,
+    });
+  } catch (err) {
+    return jsonError(err instanceof Error ? err.message : '加载云端数据失败', 500);
+  }
+};

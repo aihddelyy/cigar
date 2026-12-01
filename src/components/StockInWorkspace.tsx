@@ -77,10 +77,10 @@ export const StockInWorkspace: React.FC = () => {
     : 0;
   const totalCost = Number((quantity * unitCost).toFixed(2));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
-    const res = submitStockIn({
+    const res = await submitStockIn({
       productId: selectedProductId,
       unit,
       quantity,
@@ -99,10 +99,10 @@ export const StockInWorkspace: React.FC = () => {
     });
   };
 
-  const handleCreateSku = (e: React.FormEvent) => {
+  const handleCreateSku = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSkuForm.name.trim()) return;
-    const created = createProduct(newSkuForm);
+    const created = await createProduct(newSkuForm);
     setNewSkuModalOpen(false);
     setSelectedProductId(created.id);
     setHumidorLocation(created.humidorLocation);

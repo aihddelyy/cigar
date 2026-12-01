@@ -1,5 +1,6 @@
 # U茄德扑酒馆 · 进销存与收银系统使用说明书
 
+> 正式访问域名：https://cigar.aihdde.com  
 > 适用版本：`cigar-lounge-erp`（Web 桌面端 + 移动端自适应）  
 > 数据存储：Cloudflare D1 云端数据库（多设备实时同步，界面左下角显示 `D1 云端同步`）
 

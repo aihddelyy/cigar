@@ -309,6 +309,7 @@ export const MembersWorkspace: React.FC = () => {
                   repay_balance: '余额抵挂账',
                   consume_balance: '储值消费',
                   credit_charge: '新增挂账',
+                  refund: '订单撤销冲正',
                 } as const;
                 return (
                   <div key={rec.id} className="p-4 flex items-center justify-between gap-3">

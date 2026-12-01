@@ -3,9 +3,11 @@ import {
   AlertTriangle,
   ArchiveRestore,
   Calendar,
+  CheckCircle2,
   Crown,
   Gift,
   ReceiptText,
+  RotateCcw,
   Search,
   TrendingUp,
   Wallet,
@@ -58,6 +60,11 @@ const LEDGER_TYPE_META: Record<
     badgeClass: 'bg-amber-aged/15 text-amber-aged border-amber-aged/30',
     sign: '+',
   },
+  refund: {
+    label: '撤销冲正',
+    badgeClass: 'bg-crimson/15 text-crimson border-crimson/30',
+    sign: '+',
+  },
 };
 
 function getLocalDateStr(iso: string): string {
@@ -73,7 +80,8 @@ function getLocalMonthStr(iso: string): string {
 }
 
 export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate }) => {
-  const { products, members, saleOrders, stockInRecords, ledgerRecords } = useCigarStore();
+  const { products, members, saleOrders, stockInRecords, ledgerRecords, cancelOrder } =
+    useCigarStore();
 
   const todayStr = getLocalDateStr(new Date().toISOString());
   const thisMonthStr = todayStr.slice(0, 7);
@@ -86,6 +94,38 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
   const [orderSearch, setOrderSearch] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentMethod>('all');
   const [selectedOrder, setSelectedOrder] = useState<SaleOrder | null>(null);
+  const [cancelFeedback, setCancelFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(
+    null,
+  );
+
+  const handleCancelOrder = async (order: SaleOrder) => {
+    setCancelFeedback(null);
+    const tip =
+      order.paymentMethod === 'member_balance'
+        ? '并退回会员储值余额'
+        : order.paymentMethod === 'member_credit'
+          ? '并冲正会员挂账金额'
+          : '';
+    if (
+      !window.confirm(
+        `确定要撤销订单 ${order.orderNo}（${formatCNYDecimal(order.finalAmount)}）吗？\n撤销后将自动退回商品库存${tip}。`,
+      )
+    ) {
+      return;
+    }
+    const res = await cancelOrder(order.id);
+    if (!res.ok) {
+      setCancelFeedback({ type: 'err', text: res.error ?? '撤销失败' });
+      return;
+    }
+    if (selectedOrder?.id === order.id) {
+      setSelectedOrder(null);
+    }
+    setCancelFeedback({
+      type: 'ok',
+      text: `订单 ${order.orderNo} 已撤销，库存与会员账务已自动冲正退回`,
+    });
+  };
 
   const [ledgerSearch, setLedgerSearch] = useState('');
   const [ledgerTypeFilter, setLedgerTypeFilter] = useState<LedgerTypeFilter>('all');
@@ -478,6 +518,18 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
         </div>
 
         {/* List Body */}
+        {cancelFeedback && (
+          <div
+            className={`mx-4 mt-4 p-3 rounded-xl text-xs border flex items-center gap-2 ${
+              cancelFeedback.type === 'ok'
+                ? 'bg-sage/15 border-sage/35 text-sage'
+                : 'bg-crimson/15 border-crimson/35 text-crimson'
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{cancelFeedback.text}</span>
+          </div>
+        )}
         {queryTab === 'orders' ? (
           <div className="divide-y divide-brass/10">
             {filteredOrders.length === 0 ? (
@@ -519,15 +571,28 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
                       {order.note && <div className="text-xs text-brass/80">备注：{order.note}</div>}
                     </div>
 
-                    <div className="flex items-center justify-between md:flex-col md:items-end gap-1 shrink-0">
-                      <div className="font-mono tabular-nums text-base font-bold text-ivory">
-                        {formatCNYDecimal(order.finalAmount)}
+                    <div className="flex items-center justify-between md:justify-end gap-3 shrink-0">
+                      <div className="text-left md:text-right">
+                        <div className="font-mono tabular-nums text-base font-bold text-ivory">
+                          {formatCNYDecimal(order.finalAmount)}
+                        </div>
+                        <div className="text-[11px] font-mono text-ash">
+                          {order.paymentMethod === 'gift'
+                            ? `原值 ${formatCNY(order.subtotal)} (全额赠送)`
+                            : `原价 ${formatCNY(order.subtotal)} · 优惠 ${formatCNY(order.discountAmount)}`}
+                        </div>
                       </div>
-                      <div className="text-[11px] font-mono text-ash">
-                        {order.paymentMethod === 'gift'
-                          ? `原值 ${formatCNY(order.subtotal)} (全额赠送)`
-                          : `原价 ${formatCNY(order.subtotal)} · 优惠 ${formatCNY(order.discountAmount)}`}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleCancelOrder(order);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-mahogany hover:bg-crimson/20 text-ash hover:text-crimson border border-brass/15 hover:border-crimson/40 text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>撤销</span>
+                      </button>
                     </div>
                   </div>
                 );
@@ -665,6 +730,15 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
                 </span>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => void handleCancelOrder(selectedOrder)}
+              className="w-full py-2.5 rounded-xl bg-crimson/15 hover:bg-crimson/25 text-crimson border border-crimson/35 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>撤销此订单（退回库存并冲正账务）</span>
+            </button>
           </div>
         </div>
       )}

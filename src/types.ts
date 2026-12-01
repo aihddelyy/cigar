@@ -133,7 +133,7 @@ export interface MemberLedgerRecord {
   id: string;
   memberId: string;
   memberName: string;
-  type: 'topup' | 'repay_cash' | 'repay_balance' | 'consume_balance' | 'credit_charge';
+  type: 'topup' | 'repay_cash' | 'repay_balance' | 'consume_balance' | 'credit_charge' | 'refund';
   amount: number;
   note?: string;
   operator: string;

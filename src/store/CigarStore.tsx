@@ -109,6 +109,7 @@ interface CigarStoreContextValue extends PersistedState {
   checkoutOrder: (
     input: CheckoutInput,
   ) => Promise<{ ok: true; order: SaleOrder } | { ok: false; error: string }>;
+  cancelOrder: (orderId: string) => Promise<{ ok: boolean; error?: string }>;
   submitStockIn: (
     input: StockInInput,
   ) => Promise<{ ok: true; record: StockInRecord } | { ok: false; error: string }>;
@@ -761,6 +762,82 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }));
   };
 
+  const cancelOrder = async (orderId: string): Promise<{ ok: boolean; error?: string }> => {
+    if (storageMode === 'd1') {
+      try {
+        await apiJson(
+          `/api/orders?id=${encodeURIComponent(orderId)}&operator=${encodeURIComponent(operatorName)}`,
+          { method: 'DELETE' },
+        );
+        await refreshFromD1();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '撤销订单失败' };
+      }
+    }
+
+    const order = state.saleOrders.find((o) => o.id === orderId);
+    if (!order) return { ok: false, error: '未找到该销售订单' };
+
+    const returnByProduct = new Map<string, number>();
+    for (const item of order.items) {
+      returnByProduct.set(
+        item.productId,
+        (returnByProduct.get(item.productId) ?? 0) + item.sticksDeducted,
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+    setState((prev) => {
+      const nextProducts = prev.products.map((p) => {
+        const ret = returnByProduct.get(p.id);
+        return ret ? { ...p, stockSticks: p.stockSticks + ret } : p;
+      });
+      let nextMembers = prev.members;
+      let nextLedger = prev.ledgerRecords;
+
+      if (
+        order.memberId &&
+        (order.paymentMethod === 'member_balance' || order.paymentMethod === 'member_credit')
+      ) {
+        nextMembers = prev.members.map((m) => {
+          if (m.id !== order.memberId) return m;
+          if (order.paymentMethod === 'member_balance') {
+            return { ...m, balance: Number((m.balance + order.finalAmount).toFixed(2)) };
+          }
+          return {
+            ...m,
+            creditTab: Math.max(0, Number((m.creditTab - order.finalAmount).toFixed(2))),
+          };
+        });
+        nextLedger = [
+          {
+            id: `ml-${Date.now()}`,
+            memberId: order.memberId,
+            memberName: order.memberName,
+            type: 'refund',
+            amount: order.finalAmount,
+            note: `撤销订单 ${order.orderNo}（${
+              order.paymentMethod === 'member_balance' ? '退回储值余额' : '冲正挂账额度'
+            }）`,
+            operator: operatorName,
+            createdAt: nowIso,
+          },
+          ...prev.ledgerRecords,
+        ];
+      }
+
+      return {
+        ...prev,
+        products: nextProducts,
+        members: nextMembers,
+        saleOrders: prev.saleOrders.filter((o) => o.id !== orderId),
+        ledgerRecords: nextLedger,
+      };
+    });
+    return { ok: true };
+  };
+
   return (
     <CigarStoreContext.Provider
       value={{
@@ -771,6 +848,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         currentStaff,
         operatorName,
         checkoutOrder,
+        cancelOrder,
         submitStockIn,
         createProduct,
         updateProduct,

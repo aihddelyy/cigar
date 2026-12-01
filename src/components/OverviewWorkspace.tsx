@@ -113,11 +113,19 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
 
   const totalSticks = products.reduce((sum, p) => sum + p.stockSticks, 0);
   const totalInventoryValue = products.reduce((sum, p) => sum + p.stockSticks * p.costPrice, 0);
-  const totalSalesRevenue = timeScopedOrders.reduce((sum, o) => sum + o.finalAmount, 0);
+
+  const cashOrders = timeScopedOrders.filter((o) => o.paymentMethod === 'cash');
+  const balanceOrders = timeScopedOrders.filter((o) => o.paymentMethod === 'member_balance');
+  const creditOrders = timeScopedOrders.filter((o) => o.paymentMethod === 'member_credit');
+  const giftOrders = timeScopedOrders.filter((o) => o.paymentMethod === 'gift');
+
+  const cashRevenue = cashOrders.reduce((sum, o) => sum + o.finalAmount, 0);
+  const balanceDeductRevenue = balanceOrders.reduce((sum, o) => sum + o.finalAmount, 0);
+  const creditChargeRevenue = creditOrders.reduce((sum, o) => sum + o.finalAmount, 0);
+  const totalSalesRevenue = cashRevenue + balanceDeductRevenue + creditChargeRevenue;
+
   const totalCreditOutstanding = members.reduce((sum, m) => sum + m.creditTab, 0);
-  const giftOriginalValue = timeScopedOrders
-    .filter((o) => o.paymentMethod === 'gift')
-    .reduce((sum, o) => sum + o.subtotal, 0);
+  const giftOriginalValue = giftOrders.reduce((sum, o) => sum + o.subtotal, 0);
   const totalTopUpInPeriod = timeScopedLedger
     .filter((r) => r.type === 'topup')
     .reduce((sum, r) => sum + r.amount, 0);
@@ -222,18 +230,60 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
         </div>
       </div>
 
+      {/* Channel Revenue Breakdown (Cash / Balance / Credit) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
+        <div className="p-4 rounded-xl bg-cedar border border-sage/25">
+          <div className="flex items-center justify-between text-xs text-ash">
+            <span>现金实收 ({periodLabel})</span>
+            <span className="px-2 py-0.5 rounded bg-sage/15 text-sage border border-sage/30 text-[11px]">
+              现金/扫码/刷卡
+            </span>
+          </div>
+          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-sage">
+            {formatCNYDecimal(cashRevenue)}
+          </div>
+          <div className="mt-1 text-xs text-ash">共 {cashOrders.length} 笔现金结账</div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-cedar border border-brass/25">
+          <div className="flex items-center justify-between text-xs text-ash">
+            <span>会员余额扣减 ({periodLabel})</span>
+            <span className="px-2 py-0.5 rounded bg-brass/15 text-brass border border-brass/30 text-[11px]">
+              储值扣款
+            </span>
+          </div>
+          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-brass">
+            {formatCNYDecimal(balanceDeductRevenue)}
+          </div>
+          <div className="mt-1 text-xs text-ash">共 {balanceOrders.length} 笔会员扣款</div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-cedar border border-amber-aged/25">
+          <div className="flex items-center justify-between text-xs text-ash">
+            <span>会员挂账 ({periodLabel})</span>
+            <span className="px-2 py-0.5 rounded bg-amber-aged/15 text-amber-aged border border-amber-aged/30 text-[11px]">
+              签单挂账
+            </span>
+          </div>
+          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-amber-aged">
+            {formatCNYDecimal(creditChargeRevenue)}
+          </div>
+          <div className="mt-1 text-xs text-ash">共 {creditOrders.length} 笔会员挂账</div>
+        </div>
+      </div>
+
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
         <div className="p-4 rounded-xl bg-cedar border border-brass/15">
           <div className="flex items-center justify-between text-xs text-ash">
-            <span>实收营收 ({periodLabel})</span>
+            <span>销售合计 ({periodLabel})</span>
             <TrendingUp className="w-4 h-4 text-brass" />
           </div>
-          <div className="mt-2 text-xl lg:text-2xl font-bold font-mono tabular-nums text-brass">
+          <div className="mt-2 text-xl lg:text-2xl font-bold font-mono tabular-nums text-ivory">
             {formatCNYDecimal(totalSalesRevenue)}
           </div>
           <div className="mt-1 text-xs text-ash">
-            共 {timeScopedOrders.length} 笔成交 · 充值 {formatCNY(totalTopUpInPeriod)}
+            共 {timeScopedOrders.length} 笔 · 会员充值 {formatCNY(totalTopUpInPeriod)}
           </div>
         </div>
 

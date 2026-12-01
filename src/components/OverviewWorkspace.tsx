@@ -94,37 +94,31 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
   const [orderSearch, setOrderSearch] = useState('');
   const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentMethod>('all');
   const [selectedOrder, setSelectedOrder] = useState<SaleOrder | null>(null);
+  const [cancelTargetOrder, setCancelTargetOrder] = useState<SaleOrder | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
   const [cancelFeedback, setCancelFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null,
   );
 
-  const handleCancelOrder = async (order: SaleOrder) => {
+  const confirmCancelOrder = async () => {
+    if (!cancelTargetOrder || isCancelling) return;
     setCancelFeedback(null);
-    const tip =
-      order.paymentMethod === 'member_balance'
-        ? '并退回会员储值余额'
-        : order.paymentMethod === 'member_credit'
-          ? '并冲正会员挂账金额'
-          : '';
-    if (
-      !window.confirm(
-        `确定要撤销订单 ${order.orderNo}（${formatCNYDecimal(order.finalAmount)}）吗？\n撤销后将自动退回商品库存${tip}。`,
-      )
-    ) {
-      return;
-    }
-    const res = await cancelOrder(order.id);
+    setIsCancelling(true);
+    const res = await cancelOrder(cancelTargetOrder.id);
+    setIsCancelling(false);
     if (!res.ok) {
       setCancelFeedback({ type: 'err', text: res.error ?? '撤销失败' });
+      setCancelTargetOrder(null);
       return;
     }
-    if (selectedOrder?.id === order.id) {
+    if (selectedOrder?.id === cancelTargetOrder.id) {
       setSelectedOrder(null);
     }
     setCancelFeedback({
       type: 'ok',
-      text: `订单 ${order.orderNo} 已撤销，库存与会员账务已自动冲正退回`,
+      text: `订单 ${cancelTargetOrder.orderNo} 已撤销，库存与会员账务已自动冲正退回`,
     });
+    setCancelTargetOrder(null);
   };
 
   const [ledgerSearch, setLedgerSearch] = useState('');
@@ -586,7 +580,7 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          void handleCancelOrder(order);
+                          setCancelTargetOrder(order);
                         }}
                         className="px-2.5 py-1.5 rounded-lg bg-mahogany hover:bg-crimson/20 text-ash hover:text-crimson border border-brass/15 hover:border-crimson/40 text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
                       >
@@ -733,12 +727,86 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
 
             <button
               type="button"
-              onClick={() => void handleCancelOrder(selectedOrder)}
+              onClick={() => setCancelTargetOrder(selectedOrder)}
               className="w-full py-2.5 rounded-xl bg-crimson/15 hover:bg-crimson/25 text-crimson border border-crimson/35 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               <span>撤销此订单（退回库存并冲正账务）</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Custom In-App Cancel Order Confirmation Modal */}
+      {cancelTargetOrder && (
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-cedar border border-crimson/40 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-crimson/15 border border-crimson/35 flex items-center justify-center text-crimson shrink-0">
+                  <RotateCcw className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-ivory">确认撤销此订单？</h3>
+                  <p className="text-xs font-mono text-brass mt-0.5">{cancelTargetOrder.orderNo}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelTargetOrder(null)}
+                className="p-1.5 rounded-lg bg-mahogany text-ash hover:text-ivory cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-mahogany/70 border border-brass/15 space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-ash">消费客户</span>
+                <span className="text-ivory font-medium">{cancelTargetOrder.memberName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ash">结算方式</span>
+                <span className="text-brass">
+                  {PAYMENT_METHOD_META[cancelTargetOrder.paymentMethod].label}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ash">实付金额</span>
+                <span className="font-mono font-bold text-ivory">
+                  {formatCNYDecimal(cancelTargetOrder.finalAmount)}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-xs text-ash leading-relaxed">
+              撤销后将自动把订单内全部商品退回养护柜库存
+              {cancelTargetOrder.paymentMethod === 'member_balance'
+                ? '，并将实付金额全额退回会员储值余额'
+                : cancelTargetOrder.paymentMethod === 'member_credit'
+                  ? '，并冲正对应的会员挂账金额'
+                  : ''}
+              。此操作不可恢复。
+            </p>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => setCancelTargetOrder(null)}
+                className="py-2.5 rounded-xl bg-mahogany hover:bg-espresso border border-brass/20 text-xs font-semibold text-ivory cursor-pointer disabled:opacity-50"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => void confirmCancelOrder()}
+                className="py-2.5 rounded-xl bg-crimson hover:bg-crimson/90 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isCancelling ? '正在撤销...' : '确认撤销'}
+              </button>
+            </div>
           </div>
         </div>
       )}

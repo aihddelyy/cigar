@@ -2,6 +2,7 @@ import { SaleUnit, StockInRecord } from '../../src/types';
 import { Env, generateSeqNo, jsonError, jsonOk } from './_helpers';
 
 interface StockInPayload {
+  requestId?: string;
   productId: string;
   unit: SaleUnit;
   quantity: number;
@@ -14,6 +15,30 @@ interface StockInPayload {
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   try {
     const body = (await request.json()) as StockInPayload;
+    const recordId = body.requestId?.trim() || `si-${Date.now()}`;
+    const existing = await env.DB.prepare('SELECT * FROM stock_in_records WHERE id = ?')
+      .bind(recordId)
+      .first<Record<string, unknown>>();
+    if (existing) {
+      return jsonOk({
+        record: {
+          id: existing.id,
+          batchNo: existing.batch_no,
+          productId: existing.product_id,
+          productName: existing.product_name,
+          unit: existing.unit,
+          quantityInput: existing.quantity_input,
+          sticksAdded: existing.sticks_added,
+          unitCost: existing.unit_cost,
+          totalCost: existing.total_cost,
+          humidorLocation: existing.humidor_location,
+          operator: existing.operator,
+          note: existing.note ?? undefined,
+          createdAt: existing.created_at,
+        },
+        deduplicated: true,
+      });
+    }
     const prod = await env.DB.prepare('SELECT * FROM products WHERE id = ?')
       .bind(body.productId)
       .first<Record<string, unknown>>();
@@ -30,7 +55,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
     const countRow = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM stock_in_records').first<{ cnt: number }>();
     const record: StockInRecord = {
-      id: `si-${Date.now()}`,
+      id: recordId,
       batchNo: generateSeqNo('IN', countRow?.cnt ?? 0),
       productId: String(prod.id),
       productName: String(prod.name),

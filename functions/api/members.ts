@@ -30,6 +30,7 @@ type UpdateMemberActionPayload =
     }
   | {
       action: 'topup';
+      requestId?: string;
       id: string;
       amount: number;
       note?: string;
@@ -37,6 +38,7 @@ type UpdateMemberActionPayload =
     }
   | {
       action: 'repay';
+      requestId?: string;
       id: string;
       amount: number;
       via: 'cash' | 'balance';
@@ -139,6 +141,12 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
 
     if (body.action === 'topup') {
       if (body.amount <= 0) return jsonError('充值金额必须大于 0');
+      const ledgerId = body.requestId?.trim() || `ml-${Date.now()}`;
+      const existingLedger = await env.DB.prepare('SELECT id FROM member_ledger_records WHERE id = ?')
+        .bind(ledgerId)
+        .first();
+      if (existingLedger) return jsonOk({ ok: true, deduplicated: true });
+
       const nowIso = new Date().toISOString();
       await env.DB.batch([
         env.DB.prepare('UPDATE members SET balance = ROUND(balance + ?, 2) WHERE id = ?').bind(
@@ -149,7 +157,7 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
           `INSERT INTO member_ledger_records (id, member_id, member_name, type, amount, note, operator, created_at)
            VALUES (?, ?, ?, 'topup', ?, ?, ?, ?)`,
         ).bind(
-          `ml-${Date.now()}`,
+          ledgerId,
           member.id,
           member.name,
           body.amount,
@@ -163,6 +171,12 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
 
     if (body.action === 'repay') {
       if (body.amount <= 0) return jsonError('还款金额必须大于 0');
+      const ledgerId = body.requestId?.trim() || `ml-${Date.now()}`;
+      const existingLedger = await env.DB.prepare('SELECT id FROM member_ledger_records WHERE id = ?')
+        .bind(ledgerId)
+        .first();
+      if (existingLedger) return jsonOk({ ok: true, deduplicated: true });
+
       const creditTab = Number(member.credit_tab);
       const balance = Number(member.balance);
       if (body.amount > creditTab) {
@@ -186,7 +200,7 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
           `INSERT INTO member_ledger_records (id, member_id, member_name, type, amount, note, operator, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         ).bind(
-          `ml-${Date.now()}`,
+          ledgerId,
           member.id,
           member.name,
           body.via === 'balance' ? 'repay_balance' : 'repay_cash',

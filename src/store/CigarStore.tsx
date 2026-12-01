@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   INITIAL_LEDGER_RECORDS,
   INITIAL_MEMBERS,
@@ -37,6 +37,7 @@ interface PersistedState {
 }
 
 export interface CheckoutInput {
+  requestId?: string;
   items: CartItem[];
   memberId: string | null;
   discountPercent: number;
@@ -47,6 +48,7 @@ export interface CheckoutInput {
 }
 
 export interface StockInInput {
+  requestId?: string;
   productId: string;
   unit: SaleUnit;
   quantity: number;
@@ -122,12 +124,14 @@ interface CigarStoreContextValue extends PersistedState {
     memberId: string,
     amount: number,
     note?: string,
+    requestId?: string,
   ) => Promise<{ ok: boolean; error?: string }>;
   repayMemberCredit: (
     memberId: string,
     amount: number,
     via: 'cash' | 'balance',
     note?: string,
+    requestId?: string,
   ) => Promise<{ ok: boolean; error?: string }>;
   updateMemberDiscount: (memberId: string, discountPercent: number) => Promise<void>;
   createStaff: (input: StaffInput) => Promise<StaffMember>;
@@ -194,6 +198,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [state, setState] = useState<PersistedState>(loadLocalFallback);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [storageMode, setStorageMode] = useState<'d1' | 'local'>('d1');
+  const inFlightRef = useRef<Set<string>>(new Set());
   const [currentStaffId, setCurrentStaffId] = useState<string | null>(() => {
     try {
       return localStorage.getItem(SESSION_KEY);
@@ -257,18 +262,24 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const checkoutOrder = async (
     input: CheckoutInput,
   ): Promise<{ ok: true; order: SaleOrder } | { ok: false; error: string }> => {
-    if (storageMode === 'd1') {
-      try {
-        const res = await apiJson<{ order: SaleOrder }>('/api/checkout', {
-          method: 'POST',
-          body: JSON.stringify({ ...input, operator: operatorName }),
-        });
-        await refreshFromD1();
-        return { ok: true, order: res.order };
-      } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : '结账失败' };
-      }
+    if (inFlightRef.current.has('checkout')) {
+      return { ok: false, error: '正在处理结账请求，请勿重复点击' };
     }
+    inFlightRef.current.add('checkout');
+    try {
+      const requestId = input.requestId ?? `so-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      if (storageMode === 'd1') {
+        try {
+          const res = await apiJson<{ order: SaleOrder }>('/api/checkout', {
+            method: 'POST',
+            body: JSON.stringify({ ...input, requestId, operator: operatorName }),
+          });
+          await refreshFromD1();
+          return { ok: true, order: res.order };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : '结账失败' };
+        }
+      }
 
     // Local fallback
     const member = input.memberId ? state.members.find((m) => m.id === input.memberId) ?? null : null;
@@ -395,23 +406,32 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       };
     });
     return { ok: true, order };
+    } finally {
+      inFlightRef.current.delete('checkout');
+    }
   };
 
   const submitStockIn = async (
     input: StockInInput,
   ): Promise<{ ok: true; record: StockInRecord } | { ok: false; error: string }> => {
-    if (storageMode === 'd1') {
-      try {
-        const res = await apiJson<{ record: StockInRecord }>('/api/stockin', {
-          method: 'POST',
-          body: JSON.stringify({ ...input, operator: operatorName }),
-        });
-        await refreshFromD1();
-        return { ok: true, record: res.record };
-      } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : '入库失败' };
-      }
+    if (inFlightRef.current.has('stockin')) {
+      return { ok: false, error: '正在处理入库请求，请勿重复点击' };
     }
+    inFlightRef.current.add('stockin');
+    try {
+      const requestId = input.requestId ?? `si-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      if (storageMode === 'd1') {
+        try {
+          const res = await apiJson<{ record: StockInRecord }>('/api/stockin', {
+            method: 'POST',
+            body: JSON.stringify({ ...input, requestId, operator: operatorName }),
+          });
+          await refreshFromD1();
+          return { ok: true, record: res.record };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : '入库失败' };
+        }
+      }
     const prod = state.products.find((p) => p.id === input.productId)!;
     const sticksAdded = input.unit === 'box' ? input.quantity * prod.boxSize : input.quantity;
     const record: StockInRecord = {
@@ -437,6 +457,9 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       stockInRecords: [record, ...prev.stockInRecords],
     }));
     return { ok: true, record };
+    } finally {
+      inFlightRef.current.delete('stockin');
+    }
   };
 
   const createProduct = async (input: NewProductInput): Promise<CigarProduct> => {
@@ -532,19 +555,32 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }));
   };
 
-  const topUpMember = async (memberId: string, amount: number, note?: string) => {
-    if (storageMode === 'd1') {
-      try {
-        await apiJson('/api/members', {
-          method: 'PUT',
-          body: JSON.stringify({ action: 'topup', id: memberId, amount, note, operator: operatorName }),
-        });
-        await refreshFromD1();
-        return { ok: true };
-      } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : '充值失败' };
-      }
+  const topUpMember = async (memberId: string, amount: number, note?: string, requestId?: string) => {
+    if (inFlightRef.current.has('topup')) {
+      return { ok: false, error: '正在处理充值请求，请勿重复点击' };
     }
+    inFlightRef.current.add('topup');
+    try {
+      const reqId = requestId ?? `ml-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      if (storageMode === 'd1') {
+        try {
+          await apiJson('/api/members', {
+            method: 'PUT',
+            body: JSON.stringify({
+              action: 'topup',
+              requestId: reqId,
+              id: memberId,
+              amount,
+              note,
+              operator: operatorName,
+            }),
+          });
+          await refreshFromD1();
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : '充值失败' };
+        }
+      }
     if (amount <= 0) return { ok: false, error: '充值金额必须大于 0' };
     const member = state.members.find((m) => m.id === memberId);
     if (!member) return { ok: false, error: '未找到该会员' };
@@ -569,6 +605,9 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       ],
     }));
     return { ok: true };
+    } finally {
+      inFlightRef.current.delete('topup');
+    }
   };
 
   const repayMemberCredit = async (
@@ -576,26 +615,34 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     amount: number,
     via: 'cash' | 'balance',
     note?: string,
+    requestId?: string,
   ) => {
-    if (storageMode === 'd1') {
-      try {
-        await apiJson('/api/members', {
-          method: 'PUT',
-          body: JSON.stringify({
-            action: 'repay',
-            id: memberId,
-            amount,
-            via,
-            note,
-            operator: operatorName,
-          }),
-        });
-        await refreshFromD1();
-        return { ok: true };
-      } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : '还款失败' };
-      }
+    if (inFlightRef.current.has('repay')) {
+      return { ok: false, error: '正在处理还款请求，请勿重复点击' };
     }
+    inFlightRef.current.add('repay');
+    try {
+      const reqId = requestId ?? `ml-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      if (storageMode === 'd1') {
+        try {
+          await apiJson('/api/members', {
+            method: 'PUT',
+            body: JSON.stringify({
+              action: 'repay',
+              requestId: reqId,
+              id: memberId,
+              amount,
+              via,
+              note,
+              operator: operatorName,
+            }),
+          });
+          await refreshFromD1();
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : '还款失败' };
+        }
+      }
     if (amount <= 0) return { ok: false, error: '还款金额必须大于 0' };
     const member = state.members.find((m) => m.id === memberId);
     if (!member) return { ok: false, error: '未找到该会员' };
@@ -632,6 +679,9 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       ],
     }));
     return { ok: true };
+    } finally {
+      inFlightRef.current.delete('repay');
+    }
   };
 
   const updateMemberDiscount = async (memberId: string, discountPercent: number) => {

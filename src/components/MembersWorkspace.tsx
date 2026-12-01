@@ -37,6 +37,7 @@ export const MembersWorkspace: React.FC = () => {
     lockerNumber: '',
   });
   const [modalError, setModalError] = useState<string | null>(null);
+  const [isSubmittingMemberAction, setIsSubmittingMemberAction] = useState(false);
 
   const [newMemberForm, setNewMemberForm] = useState({
     name: '',
@@ -88,26 +89,36 @@ export const MembersWorkspace: React.FC = () => {
 
   const handleTopUpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!topUpTarget) return;
+    if (!topUpTarget || isSubmittingMemberAction) return;
     setModalError(null);
-    const res = await topUpMember(topUpTarget.id, topUpAmount);
-    if (!res.ok) {
-      setModalError(res.error ?? '充值失败');
-      return;
+    setIsSubmittingMemberAction(true);
+    try {
+      const res = await topUpMember(topUpTarget.id, topUpAmount);
+      if (!res.ok) {
+        setModalError(res.error ?? '充值失败');
+        return;
+      }
+      setTopUpTarget(null);
+    } finally {
+      setIsSubmittingMemberAction(false);
     }
-    setTopUpTarget(null);
   };
 
   const handleRepaySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!repayTarget) return;
+    if (!repayTarget || isSubmittingMemberAction) return;
     setModalError(null);
-    const res = await repayMemberCredit(repayTarget.id, repayAmount, repayVia);
-    if (!res.ok) {
-      setModalError(res.error ?? '还款失败');
-      return;
+    setIsSubmittingMemberAction(true);
+    try {
+      const res = await repayMemberCredit(repayTarget.id, repayAmount, repayVia);
+      if (!res.ok) {
+        setModalError(res.error ?? '还款失败');
+        return;
+      }
+      setRepayTarget(null);
+    } finally {
+      setIsSubmittingMemberAction(false);
     }
-    setRepayTarget(null);
   };
 
   const handleDiscountSubmit = async (e: React.FormEvent) => {
@@ -477,9 +488,10 @@ export const MembersWorkspace: React.FC = () => {
             {modalError && <div className="text-xs text-crimson">{modalError}</div>}
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-brass text-espresso text-sm font-bold cursor-pointer"
+              disabled={isSubmittingMemberAction}
+              className="w-full py-2.5 rounded-xl bg-brass text-espresso text-sm font-bold cursor-pointer disabled:opacity-45"
             >
-              确认充值
+              {isSubmittingMemberAction ? '正在充值处理...' : '确认充值'}
             </button>
           </form>
         </div>
@@ -546,9 +558,10 @@ export const MembersWorkspace: React.FC = () => {
             {modalError && <div className="text-xs text-crimson">{modalError}</div>}
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-brass text-espresso text-sm font-bold cursor-pointer"
+              disabled={isSubmittingMemberAction}
+              className="w-full py-2.5 rounded-xl bg-brass text-espresso text-sm font-bold cursor-pointer disabled:opacity-45"
             >
-              确认核销挂账
+              {isSubmittingMemberAction ? '正在核销处理...' : '确认核销挂账'}
             </button>
           </form>
         </div>

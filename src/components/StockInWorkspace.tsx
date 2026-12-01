@@ -23,6 +23,7 @@ export const StockInWorkspace: React.FC = () => {
   );
   const [note, setNote] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [isSubmittingStockIn, setIsSubmittingStockIn] = useState(false);
 
   const [newSkuModalOpen, setNewSkuModalOpen] = useState(false);
   const [newSkuForm, setNewSkuForm] = useState({
@@ -79,24 +80,30 @@ export const StockInWorkspace: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingStockIn) return;
     setFeedback(null);
-    const res = await submitStockIn({
-      productId: selectedProductId,
-      unit,
-      quantity,
-      unitCost,
-      humidorLocation,
-      note,
-    });
-    if (!res.ok) {
-      setFeedback({ type: 'err', text: res.error });
-      return;
+    setIsSubmittingStockIn(true);
+    try {
+      const res = await submitStockIn({
+        productId: selectedProductId,
+        unit,
+        quantity,
+        unitCost,
+        humidorLocation,
+        note,
+      });
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error });
+        return;
+      }
+      setNote('');
+      setFeedback({
+        type: 'ok',
+        text: `入库成功！批次号 ${res.record.batchNo}，已增加 ${res.record.sticksAdded} ${selectedProduct?.unitLabel ?? '支'}至 ${res.record.humidorLocation}`,
+      });
+    } finally {
+      setIsSubmittingStockIn(false);
     }
-    setNote('');
-    setFeedback({
-      type: 'ok',
-      text: `入库成功！批次号 ${res.record.batchNo}，已增加 ${res.record.sticksAdded} ${selectedProduct?.unitLabel ?? '支'}至 ${res.record.humidorLocation}`,
-    });
   };
 
   const handleCreateSku = async (e: React.FormEvent) => {
@@ -278,9 +285,10 @@ export const StockInWorkspace: React.FC = () => {
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl bg-brass hover:bg-brass-light text-espresso text-sm font-bold cursor-pointer transition-colors"
+            disabled={isSubmittingStockIn}
+            className="w-full py-3 rounded-xl bg-brass hover:bg-brass-light text-espresso text-sm font-bold cursor-pointer transition-colors disabled:opacity-45"
           >
-            确认入库并更新库存
+            {isSubmittingStockIn ? '正在入库同步...' : '确认入库并更新库存'}
           </button>
         </form>
 

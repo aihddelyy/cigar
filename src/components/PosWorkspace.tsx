@@ -83,6 +83,7 @@ export const PosWorkspace: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [orderNote, setOrderNote] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<SaleOrder | null>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [memberModalOpen, setMemberModalOpen] = useState(false);
@@ -219,44 +220,55 @@ export const PosWorkspace: React.FC = () => {
   const discountSaved = Number((subtotal - finalAmount).toFixed(2));
 
   const handleCheckout = async () => {
+    if (isCheckingOut) return;
     setErrorMsg(null);
-    const res = await checkoutOrder({
-      items: cart,
-      memberId: selectedMemberId,
-      discountPercent,
-      discountMode,
-      discountDeductionAmount: clampedDeduction,
-      paymentMethod,
-      note: orderNote,
-    });
-    if (!res.ok) {
-      setErrorMsg(res.error);
-      return;
+    setIsCheckingOut(true);
+    try {
+      const res = await checkoutOrder({
+        items: cart,
+        memberId: selectedMemberId,
+        discountPercent,
+        discountMode,
+        discountDeductionAmount: clampedDeduction,
+        paymentMethod,
+        note: orderNote,
+      });
+      if (!res.ok) {
+        setErrorMsg(res.error);
+        return;
+      }
+      setCart([]);
+      setOrderNote('');
+      setDiscountMode('percent');
+      setDiscountDeductionAmount(0);
+      setMobileSheetOpen(false);
+      setCompletedOrder(res.order);
+    } finally {
+      setIsCheckingOut(false);
     }
-    setCart([]);
-    setOrderNote('');
-    setDiscountMode('percent');
-    setDiscountDeductionAmount(0);
-    setMobileSheetOpen(false);
-    setCompletedOrder(res.order);
   };
 
   const handleHoldBill = async () => {
-    if (cart.length === 0) return;
-    await holdOrder({
-      label: selectedMember ? `${selectedMember.name} 的挂单` : '散客挂单',
-      memberId: selectedMemberId,
-      discountPercent,
-      discountMode,
-      discountDeductionAmount: clampedDeduction,
-      paymentMethod,
-      items: cart,
-    });
-    setCart([]);
-    setOrderNote('');
-    setDiscountMode('percent');
-    setDiscountDeductionAmount(0);
-    setMobileSheetOpen(false);
+    if (cart.length === 0 || isCheckingOut) return;
+    setIsCheckingOut(true);
+    try {
+      await holdOrder({
+        label: selectedMember ? `${selectedMember.name} 的挂单` : '散客挂单',
+        memberId: selectedMemberId,
+        discountPercent,
+        discountMode,
+        discountDeductionAmount: clampedDeduction,
+        paymentMethod,
+        items: cart,
+      });
+      setCart([]);
+      setOrderNote('');
+      setDiscountMode('percent');
+      setDiscountDeductionAmount(0);
+      setMobileSheetOpen(false);
+    } finally {
+      setIsCheckingOut(false);
+    }
   };
 
   const resumeHeldBill = async (heldId: string) => {
@@ -619,7 +631,7 @@ export const PosWorkspace: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            disabled={cart.length === 0}
+            disabled={cart.length === 0 || isCheckingOut}
             onClick={handleHoldBill}
             className="w-1/3 py-3 rounded-xl bg-mahogany hover:bg-mahogany/80 border border-brass/20 text-xs font-semibold text-ivory flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
           >
@@ -628,12 +640,12 @@ export const PosWorkspace: React.FC = () => {
           </button>
           <button
             type="button"
-            disabled={cart.length === 0}
+            disabled={cart.length === 0 || isCheckingOut}
             onClick={handleCheckout}
             className="w-2/3 py-3 rounded-xl bg-brass hover:bg-brass-light text-espresso text-sm font-bold flex items-center justify-center gap-1.5 transition-all active:translate-y-[1px] disabled:opacity-40 cursor-pointer"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>确认{PAYMENT_METHOD_META[paymentMethod].label}</span>
+            <span>{isCheckingOut ? '正在结账处理...' : `确认${PAYMENT_METHOD_META[paymentMethod].label}`}</span>
           </button>
         </div>
       </div>

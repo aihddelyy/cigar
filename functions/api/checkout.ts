@@ -2,6 +2,7 @@ import { CartItem, PaymentMethod, SaleOrder, SaleOrderItem } from '../../src/typ
 import { Env, generateSeqNo, jsonError, jsonOk } from './_helpers';
 
 interface CheckoutPayload {
+  requestId?: string;
   items: CartItem[];
   memberId: string | null;
   discountPercent: number;
@@ -17,6 +18,31 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const body = (await request.json()) as CheckoutPayload;
     if (!body.items || body.items.length === 0) {
       return jsonError('购物车为空，请先选择雪茄或饮品');
+    }
+
+    const orderId = body.requestId?.trim() || `so-${Date.now()}`;
+    const existing = await env.DB.prepare('SELECT * FROM sale_orders WHERE id = ?')
+      .bind(orderId)
+      .first<Record<string, unknown>>();
+    if (existing) {
+      return jsonOk({
+        order: {
+          id: existing.id,
+          orderNo: existing.order_no,
+          memberId: existing.member_id ?? null,
+          memberName: existing.member_name,
+          items: JSON.parse(String(existing.items_json || '[]')),
+          subtotal: existing.subtotal,
+          discountPercent: existing.discount_percent,
+          discountAmount: existing.discount_amount,
+          finalAmount: existing.final_amount,
+          paymentMethod: existing.payment_method,
+          note: existing.note ?? undefined,
+          operator: existing.operator,
+          createdAt: existing.created_at,
+        },
+        deduplicated: true,
+      });
     }
 
     let memberRow: Record<string, unknown> | null = null;
@@ -101,7 +127,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const countRow = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM sale_orders').first<{ cnt: number }>();
     const nowIso = new Date().toISOString();
     const order: SaleOrder = {
-      id: `so-${Date.now()}`,
+      id: orderId,
       orderNo: generateSeqNo('CS', countRow?.cnt ?? 0),
       memberId: memberRow ? String(memberRow.id) : null,
       memberName: memberRow ? String(memberRow.name) : '散客',

@@ -275,9 +275,13 @@ export const PosWorkspace: React.FC = () => {
   const settlementPanelContent = (
     <div className="flex flex-col h-full justify-between gap-4">
       <div className="space-y-4 overflow-y-auto pr-0.5">
-        {/* Member Selector Card */}
-        <div className="p-3.5 rounded-xl bg-mahogany/80 border border-brass/20 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
+        {/* Member Selector Card (entire card is a single native button) */}
+        <button
+          type="button"
+          onClick={() => setMemberModalOpen(true)}
+          className="w-full text-left p-3.5 rounded-xl bg-mahogany/80 hover:bg-mahogany border border-brass/20 hover:border-brass/50 space-y-2.5 select-none cursor-pointer transition-all group"
+        >
+          <div className="flex items-center justify-between gap-2 pointer-events-none">
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-8 h-8 rounded-full bg-brass/15 border border-brass/30 flex items-center justify-center text-brass shrink-0">
                 <Crown className="w-4 h-4" />
@@ -305,19 +309,13 @@ export const PosWorkspace: React.FC = () => {
                 )}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setMemberModalOpen(true)}
-              className="relative z-10 px-5 py-2.5 min-h-[42px] rounded-lg bg-brass/15 hover:bg-brass text-brass hover:text-espresso border border-brass/40 hover:border-brass text-xs font-semibold shrink-0 inline-flex items-center justify-center select-none cursor-pointer transition-all active:scale-[0.98]"
-            >
-              <span className="pointer-events-none">
-                {selectedMember ? '切换会员' : '绑定会员'}
-              </span>
-            </button>
+            <span className="px-4 py-2 min-h-[38px] rounded-lg bg-brass/15 group-hover:bg-brass text-brass group-hover:text-espresso border border-brass/40 group-hover:border-brass text-xs font-semibold shrink-0 inline-flex items-center justify-center transition-colors">
+              {selectedMember ? '切换会员' : '绑定会员'}
+            </span>
           </div>
 
           {selectedMember && (
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-brass/10 text-xs">
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-brass/10 text-xs pointer-events-none">
               <div>
                 <span className="text-ash">储值余额</span>
                 <div className="font-mono tabular-nums font-semibold text-sage mt-0.5">
@@ -333,7 +331,7 @@ export const PosWorkspace: React.FC = () => {
               </div>
             </div>
           )}
-        </div>
+        </button>
 
         {/* Cart Items */}
         <div className="space-y-2">

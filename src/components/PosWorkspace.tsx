@@ -308,9 +308,11 @@ export const PosWorkspace: React.FC = () => {
             <button
               type="button"
               onClick={() => setMemberModalOpen(true)}
-              className="px-4 py-2 min-h-[38px] rounded-lg bg-cedar hover:bg-brass/20 border border-brass/30 hover:border-brass text-xs text-brass font-semibold shrink-0 inline-flex items-center justify-center select-none cursor-pointer transition-colors"
+              className="relative z-10 px-5 py-2.5 min-h-[42px] rounded-lg bg-brass/15 hover:bg-brass text-brass hover:text-espresso border border-brass/40 hover:border-brass text-xs font-semibold shrink-0 inline-flex items-center justify-center select-none cursor-pointer transition-all active:scale-[0.98]"
             >
-              {selectedMember ? '切换会员' : '绑定会员'}
+              <span className="pointer-events-none">
+                {selectedMember ? '切换会员' : '绑定会员'}
+              </span>
             </button>
           </div>
 

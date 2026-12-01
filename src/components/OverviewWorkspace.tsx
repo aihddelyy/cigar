@@ -85,7 +85,7 @@ function getLocalMonthStr(iso: string): string {
 }
 
 export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate }) => {
-  const { products, members, saleOrders, stockInRecords, ledgerRecords, cancelOrder } =
+  const { products, members, saleOrders, stockInRecords, ledgerRecords, cancelOrder, cancelTopUp } =
     useCigarStore();
 
   const todayStr = getLocalDateStr(new Date().toISOString());
@@ -100,10 +100,29 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
   const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentMethod>('all');
   const [selectedOrder, setSelectedOrder] = useState<SaleOrder | null>(null);
   const [cancelTargetOrder, setCancelTargetOrder] = useState<SaleOrder | null>(null);
+  const [cancelTargetTopUp, setCancelTargetTopUp] = useState<MemberLedgerRecord | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelFeedback, setCancelFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null,
   );
+
+  const confirmCancelTopUp = async () => {
+    if (!cancelTargetTopUp || isCancelling) return;
+    setCancelFeedback(null);
+    setIsCancelling(true);
+    const res = await cancelTopUp(cancelTargetTopUp.id);
+    setIsCancelling(false);
+    if (!res.ok) {
+      setCancelFeedback({ type: 'err', text: res.error ?? '撤销充值失败' });
+      setCancelTargetTopUp(null);
+      return;
+    }
+    setCancelFeedback({
+      type: 'ok',
+      text: `已撤销「${cancelTargetTopUp.memberName}」的充值记录（${formatCNYDecimal(cancelTargetTopUp.amount)}），储值余额已扣回`,
+    });
+    setCancelTargetTopUp(null);
+  };
 
   const confirmCancelOrder = async () => {
     if (!cancelTargetOrder || isCancelling) return;
@@ -627,17 +646,29 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
                       {rec.note && <div className="text-xs text-ash">{rec.note}</div>}
                     </div>
 
-                    <div
-                      className={`font-mono tabular-nums text-base font-bold shrink-0 ${
-                        rec.type === 'topup'
-                          ? 'text-sage'
-                          : rec.type === 'credit_charge'
-                            ? 'text-amber-aged'
-                            : 'text-ivory'
-                      }`}
-                    >
-                      {meta.sign}
-                      {formatCNYDecimal(rec.amount)}
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                      <div
+                        className={`font-mono tabular-nums text-base font-bold ${
+                          rec.type === 'topup'
+                            ? 'text-sage'
+                            : rec.type === 'credit_charge'
+                              ? 'text-amber-aged'
+                              : 'text-ivory'
+                        }`}
+                      >
+                        {meta.sign}
+                        {formatCNYDecimal(rec.amount)}
+                      </div>
+                      {rec.type === 'topup' && (
+                        <button
+                          type="button"
+                          onClick={() => setCancelTargetTopUp(rec)}
+                          className="px-2.5 py-1.5 rounded-lg bg-mahogany hover:bg-crimson/20 text-ash hover:text-crimson border border-brass/15 hover:border-crimson/40 text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>撤销</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -738,6 +769,75 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
               <RotateCcw className="w-4 h-4" />
               <span>撤销此订单（退回库存并冲正账务）</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Custom In-App Cancel Top-Up Confirmation Modal */}
+      {cancelTargetTopUp && (
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-cedar border border-crimson/40 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-crimson/15 border border-crimson/35 flex items-center justify-center text-crimson shrink-0">
+                  <RotateCcw className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-ivory">确认撤销此笔充值？</h3>
+                  <p className="text-xs font-mono text-brass mt-0.5">{cancelTargetTopUp.memberName}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelTargetTopUp(null)}
+                className="p-1.5 rounded-lg bg-mahogany text-ash hover:text-ivory cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-mahogany/70 border border-brass/15 space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-ash">会员姓名</span>
+                <span className="text-ivory font-medium">{cancelTargetTopUp.memberName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ash">充值时间</span>
+                <span className="text-ivory font-mono">
+                  {formatDateTime(cancelTargetTopUp.createdAt)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ash">充值金额</span>
+                <span className="font-mono font-bold text-sage">
+                  +{formatCNYDecimal(cancelTargetTopUp.amount)}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-xs text-ash leading-relaxed">
+              撤销后将从会员储值余额中扣回 {formatCNYDecimal(cancelTargetTopUp.amount)}
+              ，并移除此条充值记录。此操作不可恢复。
+            </p>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => setCancelTargetTopUp(null)}
+                className="py-2.5 rounded-xl bg-mahogany hover:bg-espresso border border-brass/20 text-xs font-semibold text-ivory cursor-pointer disabled:opacity-50"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => void confirmCancelTopUp()}
+                className="py-2.5 rounded-xl bg-crimson hover:bg-crimson/90 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isCancelling ? '正在撤销...' : '确认撤销'}
+              </button>
+            </div>
           </div>
         </div>
       )}

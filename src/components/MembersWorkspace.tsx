@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { CreditCard, Crown, Edit3, Percent, Plus, Search, Wallet, X } from 'lucide-react';
+import { CreditCard, Crown, Edit3, Percent, Plus, RotateCcw, Search, Wallet, X } from 'lucide-react';
 import { UpdateMemberInput, useCigarStore } from '../store/CigarStore';
-import { Member, MemberTier } from '../types';
+import { Member, MemberLedgerRecord, MemberTier } from '../types';
 import { formatCNY, formatCNYDecimal, formatDateTime, formatDiscountLabel } from '../utils/format';
 
 export const MembersWorkspace: React.FC = () => {
@@ -15,6 +15,7 @@ export const MembersWorkspace: React.FC = () => {
     repayMemberCredit,
     updateMemberDiscount,
     adjustMemberBalance,
+    cancelTopUp,
   } = useCigarStore();
 
   const isAdmin = currentStaff?.role === 'admin';
@@ -111,6 +112,22 @@ export const MembersWorkspace: React.FC = () => {
     }
   };
 
+  const handleConfirmCancelTopUp = async () => {
+    if (!cancelTopUpTarget || isSubmittingMemberAction) return;
+    setModalError(null);
+    setIsSubmittingMemberAction(true);
+    try {
+      const res = await cancelTopUp(cancelTopUpTarget.id);
+      if (!res.ok) {
+        setModalError(res.error ?? '撤销充值失败');
+        return;
+      }
+      setCancelTopUpTarget(null);
+    } finally {
+      setIsSubmittingMemberAction(false);
+    }
+  };
+
   const handleRepaySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!repayTarget || isSubmittingMemberAction) return;
@@ -123,6 +140,22 @@ export const MembersWorkspace: React.FC = () => {
         return;
       }
       setRepayTarget(null);
+    } finally {
+      setIsSubmittingMemberAction(false);
+    }
+  };
+
+  const handleConfirmCancelTopUp = async () => {
+    if (!cancelTopUpTarget || isSubmittingMemberAction) return;
+    setModalError(null);
+    setIsSubmittingMemberAction(true);
+    try {
+      const res = await cancelTopUp(cancelTopUpTarget.id);
+      if (!res.ok) {
+        setModalError(res.error ?? '撤销充值失败');
+        return;
+      }
+      setCancelTopUpTarget(null);
     } finally {
       setIsSubmittingMemberAction(false);
     }
@@ -171,6 +204,22 @@ export const MembersWorkspace: React.FC = () => {
       }
       setAdjustBalanceTarget(null);
       setAdjustBalanceNote('');
+    } finally {
+      setIsSubmittingMemberAction(false);
+    }
+  };
+
+  const handleConfirmCancelTopUp = async () => {
+    if (!cancelTopUpTarget || isSubmittingMemberAction) return;
+    setModalError(null);
+    setIsSubmittingMemberAction(true);
+    try {
+      const res = await cancelTopUp(cancelTopUpTarget.id);
+      if (!res.ok) {
+        setModalError(res.error ?? '撤销充值失败');
+        return;
+      }
+      setCancelTopUpTarget(null);
     } finally {
       setIsSubmittingMemberAction(false);
     }
@@ -376,17 +425,32 @@ export const MembersWorkspace: React.FC = () => {
                         {rec.note} · {formatDateTime(rec.createdAt)}
                       </div>
                     </div>
-                    <div
-                      className={`font-mono text-sm font-bold ${
-                        rec.type === 'credit_charge'
-                          ? 'text-amber-aged'
-                          : isPositive
-                            ? 'text-sage'
-                            : 'text-ivory'
-                      }`}
-                    >
-                      {rec.type === 'consume_balance' ? '-' : '+'}
-                      {formatCNYDecimal(rec.amount)}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div
+                        className={`font-mono text-sm font-bold ${
+                          rec.type === 'credit_charge'
+                            ? 'text-amber-aged'
+                            : isPositive
+                              ? 'text-sage'
+                              : 'text-ivory'
+                        }`}
+                      >
+                        {rec.type === 'consume_balance' ? '-' : '+'}
+                        {formatCNYDecimal(rec.amount)}
+                      </div>
+                      {rec.type === 'topup' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setModalError(null);
+                            setCancelTopUpTarget(rec);
+                          }}
+                          className="px-2 py-1 rounded-lg bg-mahogany hover:bg-crimson/20 text-ash hover:text-crimson border border-brass/15 hover:border-crimson/40 text-[11px] font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>撤销</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -766,6 +830,58 @@ export const MembersWorkspace: React.FC = () => {
               {isSubmittingMemberAction ? '正在保存...' : '确认调整余额'}
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Cancel Top-Up Confirmation Modal */}
+      {cancelTopUpTarget && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-cedar border border-crimson/40 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-crimson/15 border border-crimson/35 flex items-center justify-center text-crimson shrink-0">
+                  <RotateCcw className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-ivory">确认撤销此笔充值？</h3>
+                  <p className="text-xs font-mono text-brass mt-0.5">{cancelTopUpTarget.memberName}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelTopUpTarget(null)}
+                className="p-1.5 rounded-lg bg-mahogany text-ash hover:text-ivory cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-ash leading-relaxed">
+              撤销后将从会员储值余额中扣回{' '}
+              <strong className="font-mono text-ivory">
+                {formatCNYDecimal(cancelTopUpTarget.amount)}
+              </strong>
+              ，并移除此条充值记录。
+            </p>
+            {modalError && <div className="text-xs text-crimson">{modalError}</div>}
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={isSubmittingMemberAction}
+                onClick={() => setCancelTopUpTarget(null)}
+                className="py-2.5 rounded-xl bg-mahogany hover:bg-espresso border border-brass/20 text-xs font-semibold text-ivory cursor-pointer disabled:opacity-50"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={isSubmittingMemberAction}
+                onClick={() => void handleConfirmCancelTopUp()}
+                className="py-2.5 rounded-xl bg-crimson hover:bg-crimson/90 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isSubmittingMemberAction ? '正在撤销...' : '确认撤销'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

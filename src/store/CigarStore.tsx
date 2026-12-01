@@ -140,6 +140,7 @@ interface CigarStoreContextValue extends PersistedState {
     newBalance: number,
     note?: string,
   ) => Promise<{ ok: boolean; error?: string }>;
+  cancelTopUp: (ledgerId: string) => Promise<{ ok: boolean; error?: string }>;
   createStaff: (input: StaffInput) => Promise<StaffMember>;
   updateStaff: (staffId: string, input: StaffInput) => Promise<{ ok: boolean; error?: string }>;
   deleteStaff: (staffId: string) => Promise<{ ok: boolean; error?: string }>;
@@ -771,6 +772,50 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
   };
 
+  const cancelTopUp = async (ledgerId: string): Promise<{ ok: boolean; error?: string }> => {
+    if (inFlightRef.current.has('cancel_topup')) {
+      return { ok: false, error: '正在处理撤销充值请求，请勿重复点击' };
+    }
+    inFlightRef.current.add('cancel_topup');
+    try {
+      if (storageMode === 'd1') {
+        try {
+          await apiJson(`/api/ledger?id=${encodeURIComponent(ledgerId)}`, { method: 'DELETE' });
+          await refreshFromD1();
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : '撤销充值失败' };
+        }
+      }
+
+      const rec = state.ledgerRecords.find((r) => r.id === ledgerId);
+      if (!rec) return { ok: false, error: '未找到该充值记录' };
+      if (rec.type !== 'topup') return { ok: false, error: '仅支持撤销会员充值记录' };
+
+      const member = state.members.find((m) => m.id === rec.memberId);
+      if (!member) return { ok: false, error: '未找到对应的会员' };
+      if (member.balance < rec.amount) {
+        return {
+          ok: false,
+          error: `会员「${member.name}」当前余额（¥${member.balance.toFixed(2)}）不足以撤销此笔充值（¥${rec.amount.toFixed(2)}）`,
+        };
+      }
+
+      setState((prev) => ({
+        ...prev,
+        members: prev.members.map((m) =>
+          m.id === rec.memberId
+            ? { ...m, balance: Number((m.balance - rec.amount).toFixed(2)) }
+            : m,
+        ),
+        ledgerRecords: prev.ledgerRecords.filter((r) => r.id !== ledgerId),
+      }));
+      return { ok: true };
+    } finally {
+      inFlightRef.current.delete('cancel_topup');
+    }
+  };
+
   const createStaff = async (input: StaffInput): Promise<StaffMember> => {
     if (storageMode === 'd1') {
       const res = await apiJson<{ staff: StaffMember }>('/api/staff', {
@@ -979,6 +1024,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         repayMemberCredit,
         updateMemberDiscount,
         adjustMemberBalance,
+        cancelTopUp,
         createStaff,
         updateStaff,
         deleteStaff,

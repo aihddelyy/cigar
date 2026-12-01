@@ -80,6 +80,8 @@ export interface HeldOrder {
   label: string;
   memberId: string | null;
   discountPercent: number;
+  discountMode?: 'percent' | 'amount';
+  discountDeductionAmount?: number;
   paymentMethod: PaymentMethod;
   items: CartItem[];
   createdAt: string;

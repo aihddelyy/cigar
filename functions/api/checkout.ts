@@ -5,6 +5,8 @@ interface CheckoutPayload {
   items: CartItem[];
   memberId: string | null;
   discountPercent: number;
+  discountMode?: 'percent' | 'amount';
+  discountDeductionAmount?: number;
   paymentMethod: PaymentMethod;
   note?: string;
   operator: string;
@@ -65,10 +67,19 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     }
 
     const subtotal = orderItems.reduce((sum, i) => sum + i.lineSubtotal, 0);
-    const clampedDiscount = Math.min(100, Math.max(10, body.discountPercent));
-    const discountedTotal = Number(((subtotal * clampedDiscount) / 100).toFixed(2));
     const isGift = body.paymentMethod === 'gift';
-    const finalAmount = isGift ? 0 : discountedTotal;
+    let clampedDiscount = Math.min(100, Math.max(10, body.discountPercent));
+    let finalAmount = subtotal;
+    if (isGift) {
+      finalAmount = 0;
+      clampedDiscount = 0;
+    } else if (body.discountMode === 'amount') {
+      const deduct = Math.min(subtotal, Math.max(0, Number(body.discountDeductionAmount ?? 0)));
+      finalAmount = Number((subtotal - deduct).toFixed(2));
+      clampedDiscount = subtotal > 0 ? Math.round((finalAmount / subtotal) * 100) : 100;
+    } else {
+      finalAmount = Number(((subtotal * clampedDiscount) / 100).toFixed(2));
+    }
     const discountAmount = isGift ? subtotal : Number((subtotal - finalAmount).toFixed(2));
 
     if (memberRow && body.paymentMethod === 'member_balance') {

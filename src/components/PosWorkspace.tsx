@@ -77,6 +77,8 @@ export const PosWorkspace: React.FC = () => {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [discountPercent, setDiscountPercent] = useState<number>(100);
+  const [discountMode, setDiscountMode] = useState<'percent' | 'amount'>('percent');
+  const [discountDeductionAmount, setDiscountDeductionAmount] = useState<number>(0);
   const [customDiscountOpen, setCustomDiscountOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [orderNote, setOrderNote] = useState('');
@@ -182,6 +184,8 @@ export const PosWorkspace: React.FC = () => {
     setMemberModalOpen(false);
     setMemberSearch('');
     setErrorMsg(null);
+    setDiscountMode('percent');
+    setDiscountDeductionAmount(0);
     if (memberId) {
       const m = members.find((x) => x.id === memberId);
       if (m) {
@@ -206,7 +210,12 @@ export const PosWorkspace: React.FC = () => {
 
   const totalItemsCount = cart.reduce((sum, c) => sum + c.quantity, 0);
   const isGift = paymentMethod === 'gift';
-  const finalAmount = isGift ? 0 : Number(((subtotal * discountPercent) / 100).toFixed(2));
+  const clampedDeduction = Math.min(subtotal, Math.max(0, discountDeductionAmount));
+  const finalAmount = isGift
+    ? 0
+    : discountMode === 'amount'
+      ? Number((subtotal - clampedDeduction).toFixed(2))
+      : Number(((subtotal * discountPercent) / 100).toFixed(2));
   const discountSaved = Number((subtotal - finalAmount).toFixed(2));
 
   const handleCheckout = async () => {
@@ -215,6 +224,8 @@ export const PosWorkspace: React.FC = () => {
       items: cart,
       memberId: selectedMemberId,
       discountPercent,
+      discountMode,
+      discountDeductionAmount: clampedDeduction,
       paymentMethod,
       note: orderNote,
     });
@@ -224,6 +235,8 @@ export const PosWorkspace: React.FC = () => {
     }
     setCart([]);
     setOrderNote('');
+    setDiscountMode('percent');
+    setDiscountDeductionAmount(0);
     setMobileSheetOpen(false);
     setCompletedOrder(res.order);
   };
@@ -234,11 +247,15 @@ export const PosWorkspace: React.FC = () => {
       label: selectedMember ? `${selectedMember.name} 的挂单` : '散客挂单',
       memberId: selectedMemberId,
       discountPercent,
+      discountMode,
+      discountDeductionAmount: clampedDeduction,
       paymentMethod,
       items: cart,
     });
     setCart([]);
     setOrderNote('');
+    setDiscountMode('percent');
+    setDiscountDeductionAmount(0);
     setMobileSheetOpen(false);
   };
 
@@ -248,6 +265,8 @@ export const PosWorkspace: React.FC = () => {
     setCart(h.items);
     setSelectedMemberId(h.memberId);
     setDiscountPercent(h.discountPercent);
+    setDiscountMode(h.discountMode ?? 'percent');
+    setDiscountDeductionAmount(h.discountDeductionAmount ?? 0);
     setPaymentMethod(h.paymentMethod);
     await removeHeldOrder(heldId);
     setHeldDrawerOpen(false);
@@ -409,20 +428,27 @@ export const PosWorkspace: React.FC = () => {
         {/* Discount Control */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs text-ash px-0.5">
-            <span>折扣设置</span>
+            <span>折扣 / 扣减设置</span>
             <span className="font-mono text-brass">
-              当前：{isGift ? '赠送免单' : formatDiscountLabel(discountPercent)}
+              当前：
+              {isGift
+                ? '赠送免单'
+                : discountMode === 'amount'
+                  ? `立减 ${formatCNYDecimal(clampedDeduction)}`
+                  : formatDiscountLabel(discountPercent)}
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {DISCOUNT_PRESETS.map((pct) => {
-              const active = !isGift && discountPercent === pct && !customDiscountOpen;
+              const active =
+                !isGift && discountMode === 'percent' && discountPercent === pct && !customDiscountOpen;
               return (
                 <button
                   key={pct}
                   type="button"
                   disabled={isGift}
                   onClick={() => {
+                    setDiscountMode('percent');
                     setCustomDiscountOpen(false);
                     setDiscountPercent(pct);
                   }}
@@ -439,17 +465,35 @@ export const PosWorkspace: React.FC = () => {
             <button
               type="button"
               disabled={isGift}
-              onClick={() => setCustomDiscountOpen((v) => !v)}
+              onClick={() => {
+                setDiscountMode('percent');
+                setCustomDiscountOpen((v) => !v);
+              }}
               className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 ${
-                customDiscountOpen
+                discountMode === 'percent' && customDiscountOpen
                   ? 'bg-brass/20 text-brass border-brass'
                   : 'bg-mahogany text-ash border-brass/15 hover:text-ivory'
               }`}
             >
               自定义 %
             </button>
+            <button
+              type="button"
+              disabled={isGift}
+              onClick={() => {
+                setCustomDiscountOpen(false);
+                setDiscountMode((m) => (m === 'amount' ? 'percent' : 'amount'));
+              }}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 ${
+                discountMode === 'amount' && !isGift
+                  ? 'bg-brass text-espresso border-brass font-semibold'
+                  : 'bg-mahogany text-ash border-brass/15 hover:text-ivory'
+              }`}
+            >
+              扣减金额 ¥
+            </button>
           </div>
-          {customDiscountOpen && !isGift && (
+          {discountMode === 'percent' && customDiscountOpen && !isGift && (
             <div className="flex items-center gap-2 pt-1">
               <input
                 type="number"
@@ -465,6 +509,31 @@ export const PosWorkspace: React.FC = () => {
                 className="w-24 px-3 py-1.5 rounded-lg bg-mahogany border border-brass/30 text-sm font-mono text-ivory focus:outline-none focus:border-brass"
               />
               <span className="text-xs text-ash">%（输入 85 即为 8.5折）</span>
+            </div>
+          )}
+          {discountMode === 'amount' && !isGift && (
+            <div className="flex items-center gap-2 pt-1">
+              <div className="relative">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-brass">
+                  ¥
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={subtotal}
+                  step="0.01"
+                  value={discountDeductionAmount || ''}
+                  placeholder="0"
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    setDiscountDeductionAmount(Number.isNaN(val) ? 0 : Math.max(0, val));
+                  }}
+                  className="w-32 pl-6 pr-3 py-1.5 rounded-lg bg-mahogany border border-brass/30 text-sm font-mono text-ivory focus:outline-none focus:border-brass"
+                />
+              </div>
+              <span className="text-xs text-ash">
+                直接减免金额（最高 {formatCNYDecimal(subtotal)}）
+              </span>
             </div>
           )}
         </div>
@@ -542,7 +611,13 @@ export const PosWorkspace: React.FC = () => {
             <span className="font-mono tabular-nums text-ivory">{formatCNYDecimal(subtotal)}</span>
           </div>
           <div className="flex justify-between text-ash">
-            <span>{isGift ? '赠送减免' : `折扣优惠 (${formatDiscountLabel(discountPercent)})`}</span>
+            <span>
+              {isGift
+                ? '赠送减免'
+                : discountMode === 'amount'
+                  ? '直接扣减优惠'
+                  : `折扣优惠 (${formatDiscountLabel(discountPercent)})`}
+            </span>
             <span className="font-mono tabular-nums text-sage">
               -{formatCNYDecimal(discountSaved)}
             </span>

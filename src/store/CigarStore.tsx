@@ -40,6 +40,8 @@ export interface CheckoutInput {
   items: CartItem[];
   memberId: string | null;
   discountPercent: number;
+  discountMode?: 'percent' | 'amount';
+  discountDeductionAmount?: number;
   paymentMethod: PaymentMethod;
   note?: string;
 }
@@ -287,7 +289,18 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
     const subtotal = orderItems.reduce((s, i) => s + i.lineSubtotal, 0);
     const isGift = input.paymentMethod === 'gift';
-    const finalAmount = isGift ? 0 : Number(((subtotal * input.discountPercent) / 100).toFixed(2));
+    let finalAmount = subtotal;
+    let effectivePercent = input.discountPercent;
+    if (isGift) {
+      finalAmount = 0;
+      effectivePercent = 0;
+    } else if (input.discountMode === 'amount') {
+      const deduct = Math.min(subtotal, Math.max(0, input.discountDeductionAmount ?? 0));
+      finalAmount = Number((subtotal - deduct).toFixed(2));
+      effectivePercent = subtotal > 0 ? Math.round((finalAmount / subtotal) * 100) : 100;
+    } else {
+      finalAmount = Number(((subtotal * input.discountPercent) / 100).toFixed(2));
+    }
     const order: SaleOrder = {
       id: `so-${Date.now()}`,
       orderNo: `CS-${Date.now().toString().slice(-6)}`,
@@ -295,7 +308,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       memberName: member?.name ?? '散客',
       items: orderItems,
       subtotal,
-      discountPercent: isGift ? 0 : input.discountPercent,
+      discountPercent: effectivePercent,
       discountAmount: Number((subtotal - finalAmount).toFixed(2)),
       finalAmount,
       paymentMethod: input.paymentMethod,

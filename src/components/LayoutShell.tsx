@@ -52,10 +52,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ activeTab, onChangeTab
               <Flame className="w-5 h-5" />
             </div>
             <div className="flex flex-col">
-              <span className="text-sm font-bold tracking-[0.18em] text-brass uppercase">
-                LA CASA
+              <span className="text-sm font-bold tracking-wider text-brass">
+                U茄德扑酒馆
               </span>
-              <span className="text-xs text-ash tracking-wide">雪茄吧进销存系统</span>
+              <span className="text-xs text-ash tracking-wide">进销存与收银系统</span>
             </div>
           </div>
 
@@ -146,7 +146,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ activeTab, onChangeTab
           </div>
           <div>
             <div className="text-sm font-semibold tracking-wide text-ivory flex items-center gap-2">
-              <span>LA CASA · 雪茄吧</span>
+              <span>U茄德扑酒馆</span>
             </div>
             <div className="text-[11px] text-ash font-mono">18.2°C · 68.5% RH</div>
           </div>

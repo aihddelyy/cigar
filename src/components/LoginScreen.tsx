@@ -27,8 +27,8 @@ export const LoginScreen: React.FC = () => {
             <Flame className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-[0.18em] text-brass uppercase">LA CASA</h1>
-            <p className="text-sm text-ash mt-0.5">雪茄吧进销存与收银系统 · 员工登录</p>
+            <h1 className="text-lg font-bold tracking-wider text-brass">U茄德扑酒馆</h1>
+            <p className="text-sm text-ash mt-0.5">进销存与收银系统 · 员工登录</p>
           </div>
         </div>
 

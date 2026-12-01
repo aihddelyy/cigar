@@ -28,6 +28,16 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  button,
+  button * {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  button:disabled * {
+    cursor: not-allowed;
+  }
 }
 
 /* Subtle custom scrollbar for dark luxury surfaces */

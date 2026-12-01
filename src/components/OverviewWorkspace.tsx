@@ -65,6 +65,11 @@ const LEDGER_TYPE_META: Record<
     badgeClass: 'bg-crimson/15 text-crimson border-crimson/30',
     sign: '+',
   },
+  adjust_balance: {
+    label: '余额调整',
+    badgeClass: 'bg-brass/15 text-brass border-brass/30',
+    sign: '+',
+  },
 };
 
 function getLocalDateStr(iso: string): string {

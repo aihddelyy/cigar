@@ -44,6 +44,14 @@ type UpdateMemberActionPayload =
       via: 'cash' | 'balance';
       note?: string;
       operator: string;
+    }
+  | {
+      action: 'adjust_balance';
+      requestId?: string;
+      id: string;
+      newBalance: number;
+      note?: string;
+      operator: string;
     };
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -211,6 +219,40 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
         ),
       ];
       await env.DB.batch(stmts);
+      return jsonOk({ ok: true });
+    }
+
+    if (body.action === 'adjust_balance') {
+      const nextBal = Number(body.newBalance);
+      if (Number.isNaN(nextBal) || nextBal < 0) {
+        return jsonError('调整后的余额不能为负数');
+      }
+      const ledgerId = body.requestId?.trim() || `ml-${Date.now()}`;
+      const existingLedger = await env.DB.prepare('SELECT id FROM member_ledger_records WHERE id = ?')
+        .bind(ledgerId)
+        .first();
+      if (existingLedger) return jsonOk({ ok: true, deduplicated: true });
+
+      const oldBal = Number(member.balance);
+      const roundedNext = Number(nextBal.toFixed(2));
+      const diff = Number((roundedNext - oldBal).toFixed(2));
+      const nowIso = new Date().toISOString();
+
+      await env.DB.batch([
+        env.DB.prepare('UPDATE members SET balance = ? WHERE id = ?').bind(roundedNext, body.id),
+        env.DB.prepare(
+          `INSERT INTO member_ledger_records (id, member_id, member_name, type, amount, note, operator, created_at)
+           VALUES (?, ?, ?, 'adjust_balance', ?, ?, ?, ?)`,
+        ).bind(
+          ledgerId,
+          member.id,
+          member.name,
+          Math.abs(diff),
+          `${body.note?.trim() ? `${body.note.trim()} · ` : ''}管理员调账：¥${oldBal.toFixed(2)} → ¥${roundedNext.toFixed(2)}`,
+          body.operator || '管理员',
+          nowIso,
+        ),
+      ]);
       return jsonOk({ ok: true });
     }
 

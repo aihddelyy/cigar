@@ -8,12 +8,16 @@ export const MembersWorkspace: React.FC = () => {
   const {
     members,
     ledgerRecords,
+    currentStaff,
     createMember,
     updateMember,
     topUpMember,
     repayMemberCredit,
     updateMemberDiscount,
+    adjustMemberBalance,
   } = useCigarStore();
+
+  const isAdmin = currentStaff?.role === 'admin';
 
   const [search, setSearch] = useState('');
   const [selectedMemberId, setSelectedMemberId] = useState<string>(members[0]?.id ?? '');
@@ -27,6 +31,9 @@ export const MembersWorkspace: React.FC = () => {
   const [repayVia, setRepayVia] = useState<'cash' | 'balance'>('cash');
   const [discountTarget, setDiscountTarget] = useState<Member | null>(null);
   const [discountVal, setDiscountVal] = useState<number>(85);
+  const [adjustBalanceTarget, setAdjustBalanceTarget] = useState<Member | null>(null);
+  const [newBalanceVal, setNewBalanceVal] = useState<number>(0);
+  const [adjustBalanceNote, setAdjustBalanceNote] = useState('');
   const [editTarget, setEditTarget] = useState<Member | null>(null);
   const [editForm, setEditForm] = useState<UpdateMemberInput>({
     name: '',
@@ -145,6 +152,28 @@ export const MembersWorkspace: React.FC = () => {
     if (!editTarget || !editForm.name.trim()) return;
     await updateMember(editTarget.id, editForm);
     setEditTarget(null);
+  };
+
+  const handleAdjustBalanceSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adjustBalanceTarget || isSubmittingMemberAction) return;
+    setModalError(null);
+    setIsSubmittingMemberAction(true);
+    try {
+      const res = await adjustMemberBalance(
+        adjustBalanceTarget.id,
+        newBalanceVal,
+        adjustBalanceNote,
+      );
+      if (!res.ok) {
+        setModalError(res.error ?? '余额调整失败');
+        return;
+      }
+      setAdjustBalanceTarget(null);
+      setAdjustBalanceNote('');
+    } finally {
+      setIsSubmittingMemberAction(false);
+    }
   };
 
   return (
@@ -292,6 +321,22 @@ export const MembersWorkspace: React.FC = () => {
                       <Edit3 className="w-3.5 h-3.5" />
                       <span>编辑</span>
                     </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setModalError(null);
+                          setNewBalanceVal(m.balance);
+                          setAdjustBalanceNote('');
+                          setAdjustBalanceTarget(m);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-mahogany hover:bg-espresso text-ash hover:text-sage border border-brass/15 text-xs font-medium flex items-center gap-1 cursor-pointer"
+                      >
+                        <Wallet className="w-3.5 h-3.5" />
+                        <span>调整余额</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -321,6 +366,7 @@ export const MembersWorkspace: React.FC = () => {
                   consume_balance: '储值消费',
                   credit_charge: '新增挂账',
                   refund: '订单撤销冲正',
+                  adjust_balance: '余额调整',
                 } as const;
                 return (
                   <div key={rec.id} className="p-4 flex items-center justify-between gap-3">
@@ -659,6 +705,65 @@ export const MembersWorkspace: React.FC = () => {
               className="w-full py-2.5 rounded-xl bg-brass text-espresso text-sm font-bold cursor-pointer"
             >
               保存会员修改
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Adjust Balance Modal (Admin Only) */}
+      {adjustBalanceTarget && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleAdjustBalanceSubmit}
+            className="w-full max-w-sm rounded-2xl bg-cedar border border-brass/30 p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold text-ivory">
+                管理员调整余额 · {adjustBalanceTarget.name}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setAdjustBalanceTarget(null)}
+                className="p-1.5 rounded-lg bg-mahogany text-ash cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-xs text-ash">
+              当前储值余额：
+              <strong className="font-mono text-sage">
+                {formatCNYDecimal(adjustBalanceTarget.balance)}
+              </strong>
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs text-ash">调整后储值余额 (¥)</label>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                required
+                value={newBalanceVal}
+                onChange={(e) => setNewBalanceVal(Math.max(0, Number(e.target.value) || 0))}
+                className="w-full px-3 py-2.5 rounded-lg bg-mahogany border border-brass/25 font-mono text-base text-ivory"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="block text-xs text-ash">调整原因 / 备注（可选）</label>
+              <input
+                type="text"
+                value={adjustBalanceNote}
+                onChange={(e) => setAdjustBalanceNote(e.target.value)}
+                placeholder="例如：误充值修正、账目核对调整"
+                className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-xs text-ivory"
+              />
+            </div>
+            {modalError && <div className="text-xs text-crimson">{modalError}</div>}
+            <button
+              type="submit"
+              disabled={isSubmittingMemberAction}
+              className="w-full py-2.5 rounded-xl bg-brass text-espresso text-sm font-bold cursor-pointer disabled:opacity-45"
+            >
+              {isSubmittingMemberAction ? '正在保存...' : '确认调整余额'}
             </button>
           </form>
         </div>

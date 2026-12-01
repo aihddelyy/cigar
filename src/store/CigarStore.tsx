@@ -134,6 +134,11 @@ interface CigarStoreContextValue extends PersistedState {
     requestId?: string,
   ) => Promise<{ ok: boolean; error?: string }>;
   updateMemberDiscount: (memberId: string, discountPercent: number) => Promise<void>;
+  adjustMemberBalance: (
+    memberId: string,
+    newBalance: number,
+    note?: string,
+  ) => Promise<{ ok: boolean; error?: string }>;
   createStaff: (input: StaffInput) => Promise<StaffMember>;
   updateStaff: (staffId: string, input: StaffInput) => Promise<{ ok: boolean; error?: string }>;
   deleteStaff: (staffId: string) => Promise<{ ok: boolean; error?: string }>;
@@ -701,6 +706,70 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }));
   };
 
+  const adjustMemberBalance = async (
+    memberId: string,
+    newBalance: number,
+    note?: string,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (inFlightRef.current.has('adjust_balance')) {
+      return { ok: false, error: '正在处理余额调整请求，请勿重复点击' };
+    }
+    inFlightRef.current.add('adjust_balance');
+    try {
+      if (Number.isNaN(newBalance) || newBalance < 0) {
+        return { ok: false, error: '调整后的余额不能为负数' };
+      }
+      const roundedNext = Number(newBalance.toFixed(2));
+      const requestId = `ml-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+      if (storageMode === 'd1') {
+        try {
+          await apiJson('/api/members', {
+            method: 'PUT',
+            body: JSON.stringify({
+              action: 'adjust_balance',
+              requestId,
+              id: memberId,
+              newBalance: roundedNext,
+              note,
+              operator: operatorName,
+            }),
+          });
+          await refreshFromD1();
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : '余额调整失败' };
+        }
+      }
+
+      const member = state.members.find((m) => m.id === memberId);
+      if (!member) return { ok: false, error: '未找到该会员' };
+      const diff = Number((roundedNext - member.balance).toFixed(2));
+      const nowIso = new Date().toISOString();
+
+      setState((prev) => ({
+        ...prev,
+        members: prev.members.map((m) => (m.id === memberId ? { ...m, balance: roundedNext } : m)),
+        ledgerRecords: [
+          {
+            id: requestId,
+            memberId,
+            memberName: member.name,
+            type: 'adjust_balance',
+            amount: Math.abs(diff),
+            note: `${note?.trim() ? `${note.trim()} · ` : ''}管理员调账：¥${member.balance.toFixed(2)} → ¥${roundedNext.toFixed(2)}`,
+            operator: operatorName,
+            createdAt: nowIso,
+          },
+          ...prev.ledgerRecords,
+        ],
+      }));
+      return { ok: true };
+    } finally {
+      inFlightRef.current.delete('adjust_balance');
+    }
+  };
+
   const createStaff = async (input: StaffInput): Promise<StaffMember> => {
     if (storageMode === 'd1') {
       const res = await apiJson<{ staff: StaffMember }>('/api/staff', {
@@ -908,6 +977,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         topUpMember,
         repayMemberCredit,
         updateMemberDiscount,
+        adjustMemberBalance,
         createStaff,
         updateStaff,
         deleteStaff,

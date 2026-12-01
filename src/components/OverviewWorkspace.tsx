@@ -5,7 +5,6 @@ import {
   Calendar,
   Crown,
   Gift,
-  RotateCcw,
   TrendingUp,
 } from 'lucide-react';
 import { useCigarStore } from '../store/CigarStore';
@@ -37,7 +36,7 @@ function getLocalMonthStr(iso: string): string {
 }
 
 export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate }) => {
-  const { products, members, saleOrders, stockInRecords, resetDemoData } = useCigarStore();
+  const { products, members, saleOrders, stockInRecords } = useCigarStore();
 
   const todayStr = getLocalDateStr(new Date().toISOString());
   const thisMonthStr = todayStr.slice(0, 7);
@@ -87,27 +86,13 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
   return (
     <div className="p-4 lg:p-8 max-w-[1440px] mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl lg:text-2xl font-semibold tracking-tight text-ivory">
-            经营概览与销售流水
-          </h1>
-          <p className="text-sm text-ash mt-0.5">
-            实时汇总雪茄吧库存资产、会员挂账及各结算渠道营收
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (window.confirm('确定要恢复初始演示数据吗？当前本地修改将被重置。')) {
-              resetDemoData();
-            }
-          }}
-          className="self-start sm:self-auto px-3.5 py-2 rounded-lg bg-mahogany hover:bg-mahogany/80 border border-brass/20 text-xs text-ash hover:text-ivory flex items-center gap-1.5 transition-colors cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>重置演示数据</span>
-        </button>
+      <div>
+        <h1 className="text-xl lg:text-2xl font-semibold tracking-tight text-ivory">
+          经营概览与销售流水
+        </h1>
+        <p className="text-sm text-ash mt-0.5">
+          实时汇总雪茄吧库存资产、会员挂账及各结算渠道营收
+        </p>
       </div>
 
       {/* Date / Month Filter Bar */}

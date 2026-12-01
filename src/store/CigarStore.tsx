@@ -125,7 +125,6 @@ interface CigarStoreContextValue extends PersistedState {
   logout: () => void;
   holdOrder: (order: Omit<HeldOrder, 'id' | 'createdAt'>) => void;
   removeHeldOrder: (heldId: string) => void;
-  resetDemoData: () => void;
 }
 
 const CigarStoreContext = createContext<CigarStoreContextValue | null>(null);
@@ -698,20 +697,6 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }));
   };
 
-  const resetDemoData = () => {
-    const fresh: PersistedState = {
-      products: INITIAL_PRODUCTS,
-      members: INITIAL_MEMBERS,
-      stockInRecords: INITIAL_STOCKIN_RECORDS,
-      saleOrders: INITIAL_SALE_ORDERS,
-      ledgerRecords: INITIAL_LEDGER_RECORDS,
-      heldOrders: [],
-      staffList: INITIAL_STAFF,
-      currentStaffId: INITIAL_STAFF[0].id,
-    };
-    setState(fresh);
-  };
-
   return (
     <CigarStoreContext.Provider
       value={{
@@ -736,7 +721,6 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         logout,
         holdOrder,
         removeHeldOrder,
-        resetDemoData,
       }}
     >
       {children}

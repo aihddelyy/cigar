@@ -276,18 +276,7 @@ export const PosWorkspace: React.FC = () => {
     <div className="flex flex-col h-full justify-between gap-4">
       <div className="space-y-4 overflow-y-auto pr-0.5">
         {/* Member Selector Card */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => setMemberModalOpen(true)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setMemberModalOpen(true);
-            }
-          }}
-          className="p-3.5 rounded-xl bg-mahogany/80 hover:bg-mahogany border border-brass/20 hover:border-brass/45 space-y-2.5 cursor-pointer select-none transition-colors group"
-        >
+        <div className="p-3.5 rounded-xl bg-mahogany/80 border border-brass/20 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-8 h-8 rounded-full bg-brass/15 border border-brass/30 flex items-center justify-center text-brass shrink-0">
@@ -318,11 +307,8 @@ export const PosWorkspace: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setMemberModalOpen(true);
-              }}
-              className="px-4 py-2 min-h-[38px] rounded-lg bg-cedar group-hover:bg-brass/15 hover:bg-brass/20 border border-brass/30 group-hover:border-brass text-xs text-brass font-semibold shrink-0 inline-flex items-center justify-center cursor-pointer transition-colors"
+              onClick={() => setMemberModalOpen(true)}
+              className="px-4 py-2 min-h-[38px] rounded-lg bg-cedar hover:bg-brass/20 border border-brass/30 hover:border-brass text-xs text-brass font-semibold shrink-0 inline-flex items-center justify-center select-none cursor-pointer transition-colors"
             >
               {selectedMember ? '切换会员' : '绑定会员'}
             </button>

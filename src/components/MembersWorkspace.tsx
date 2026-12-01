@@ -35,6 +35,7 @@ export const MembersWorkspace: React.FC = () => {
   const [adjustBalanceTarget, setAdjustBalanceTarget] = useState<Member | null>(null);
   const [newBalanceVal, setNewBalanceVal] = useState<number>(0);
   const [adjustBalanceNote, setAdjustBalanceNote] = useState('');
+  const [cancelTopUpTarget, setCancelTopUpTarget] = useState<MemberLedgerRecord | null>(null);
   const [editTarget, setEditTarget] = useState<Member | null>(null);
   const [editForm, setEditForm] = useState<UpdateMemberInput>({
     name: '',
@@ -145,22 +146,6 @@ export const MembersWorkspace: React.FC = () => {
     }
   };
 
-  const handleConfirmCancelTopUp = async () => {
-    if (!cancelTopUpTarget || isSubmittingMemberAction) return;
-    setModalError(null);
-    setIsSubmittingMemberAction(true);
-    try {
-      const res = await cancelTopUp(cancelTopUpTarget.id);
-      if (!res.ok) {
-        setModalError(res.error ?? '撤销充值失败');
-        return;
-      }
-      setCancelTopUpTarget(null);
-    } finally {
-      setIsSubmittingMemberAction(false);
-    }
-  };
-
   const handleDiscountSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!discountTarget) return;
@@ -204,22 +189,6 @@ export const MembersWorkspace: React.FC = () => {
       }
       setAdjustBalanceTarget(null);
       setAdjustBalanceNote('');
-    } finally {
-      setIsSubmittingMemberAction(false);
-    }
-  };
-
-  const handleConfirmCancelTopUp = async () => {
-    if (!cancelTopUpTarget || isSubmittingMemberAction) return;
-    setModalError(null);
-    setIsSubmittingMemberAction(true);
-    try {
-      const res = await cancelTopUp(cancelTopUpTarget.id);
-      if (!res.ok) {
-        setModalError(res.error ?? '撤销充值失败');
-        return;
-      }
-      setCancelTopUpTarget(null);
     } finally {
       setIsSubmittingMemberAction(false);
     }

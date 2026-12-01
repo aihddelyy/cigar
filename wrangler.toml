@@ -2,8 +2,9 @@ name = "cigar-lounge-erp"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-12-01"
 
-[[d1_databases]]
-binding = "DB"
-database_name = "cigar-lounge-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
-migrations_dir = "migrations"
+# D1 数据库绑定请在 Cloudflare Pages 控制台 Settings -> Bindings 中添加（变量名 DB），
+# 或取消下方注释并填入真实的 database_id：
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "cigar-lounge-db"
+# database_id = "<你的真实 D1 Database ID>"

@@ -78,7 +78,7 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
   const todayStr = getLocalDateStr(new Date().toISOString());
   const thisMonthStr = todayStr.slice(0, 7);
 
-  const [dateMode, setDateMode] = useState<DateFilterMode>('all');
+  const [dateMode, setDateMode] = useState<DateFilterMode>('day');
   const [selectedDay, setSelectedDay] = useState<string>(todayStr);
   const [selectedMonth, setSelectedMonth] = useState<string>(thisMonthStr);
 

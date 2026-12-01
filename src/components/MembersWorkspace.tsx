@@ -44,7 +44,7 @@ export const MembersWorkspace: React.FC = () => {
     tier: '标准会员' as MemberTier,
     defaultDiscountPercent: 100,
     initialBalance: 0,
-    creditLimit: 5000,
+    creditLimit: 0,
     lockerNumber: '',
   });
 
@@ -81,7 +81,7 @@ export const MembersWorkspace: React.FC = () => {
       tier: '标准会员',
       defaultDiscountPercent: 100,
       initialBalance: 0,
-      creditLimit: 5000,
+      creditLimit: 0,
       lockerNumber: '',
     });
   };
@@ -124,7 +124,7 @@ export const MembersWorkspace: React.FC = () => {
       phone: m.phone,
       tier: m.tier,
       defaultDiscountPercent: m.defaultDiscountPercent,
-      creditLimit: m.creditLimit || 5000,
+      creditLimit: m.creditLimit,
       lockerNumber: m.lockerNumber ?? '',
     });
   };

@@ -180,6 +180,10 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
   const giftOrders = timeScopedOrders.filter((o) => o.paymentMethod === 'gift');
 
   const cashRevenue = cashOrders.reduce((sum, o) => sum + o.finalAmount, 0);
+  const repayCashRecords = timeScopedLedger.filter((r) => r.type === 'repay_cash');
+  const repayCashRevenue = repayCashRecords.reduce((sum, r) => sum + r.amount, 0);
+  const totalCashInflow = cashRevenue + repayCashRevenue;
+
   const balanceDeductRevenue = balanceOrders.reduce((sum, o) => sum + o.finalAmount, 0);
   const creditChargeRevenue = creditOrders.reduce((sum, o) => sum + o.finalAmount, 0);
   const totalSalesRevenue = cashRevenue + balanceDeductRevenue + creditChargeRevenue;
@@ -296,13 +300,16 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
           <div className="flex items-center justify-between text-xs text-ash">
             <span>现金实收 ({periodLabel})</span>
             <span className="px-2 py-0.5 rounded bg-sage/15 text-sage border border-sage/30 text-[11px]">
-              现金/扫码/刷卡
+              含核销收现
             </span>
           </div>
           <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-sage">
-            {formatCNYDecimal(cashRevenue)}
+            {formatCNYDecimal(totalCashInflow)}
           </div>
-          <div className="mt-1 text-xs text-ash">共 {cashOrders.length} 笔现金结账</div>
+          <div className="mt-1 text-xs text-ash">
+            销售现金 {formatCNY(cashRevenue)} ({cashOrders.length}笔) + 核销挂账收现{' '}
+            {formatCNY(repayCashRevenue)} ({repayCashRecords.length}笔)
+          </div>
         </div>
 
         <div className="p-4 rounded-xl bg-cedar border border-brass/25">

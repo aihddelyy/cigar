@@ -33,6 +33,7 @@ type UpdateMemberActionPayload =
       requestId?: string;
       id: string;
       amount: number;
+      autoDeductCredit?: boolean;
       note?: string;
       operator: string;
     }
@@ -155,12 +156,18 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
         .first();
       if (existingLedger) return jsonOk({ ok: true, deduplicated: true });
 
+      const currentCredit = Number(member.credit_tab || 0);
+      const offsetAmount =
+        body.autoDeductCredit && currentCredit > 0
+          ? Number(Math.min(body.amount, currentCredit).toFixed(2))
+          : 0;
+      const balanceAdd = Number((body.amount - offsetAmount).toFixed(2));
       const nowIso = new Date().toISOString();
-      await env.DB.batch([
-        env.DB.prepare('UPDATE members SET balance = ROUND(balance + ?, 2) WHERE id = ?').bind(
-          body.amount,
-          body.id,
-        ),
+
+      const stmts: D1PreparedStatement[] = [
+        env.DB.prepare(
+          'UPDATE members SET balance = ROUND(balance + ?, 2), credit_tab = MAX(0, ROUND(credit_tab - ?, 2)) WHERE id = ?',
+        ).bind(balanceAdd, offsetAmount, body.id),
         env.DB.prepare(
           `INSERT INTO member_ledger_records (id, member_id, member_name, type, amount, note, operator, created_at)
            VALUES (?, ?, ?, 'topup', ?, ?, ?, ?)`,
@@ -169,12 +176,34 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
           member.id,
           member.name,
           body.amount,
-          body.note?.trim() || '会员储值充值',
+          body.note?.trim() ||
+            (offsetAmount > 0
+              ? `会员储值充值（自动抵扣挂账 ¥${offsetAmount.toFixed(2)}，余 ¥${balanceAdd.toFixed(2)} 入余额）`
+              : '会员储值充值'),
           body.operator || '系统操作员',
           nowIso,
         ),
-      ]);
-      return jsonOk({ ok: true });
+      ];
+
+      if (offsetAmount > 0) {
+        stmts.push(
+          env.DB.prepare(
+            `INSERT INTO member_ledger_records (id, member_id, member_name, type, amount, note, operator, created_at)
+             VALUES (?, ?, ?, 'repay_balance', ?, ?, ?, ?)`,
+          ).bind(
+            `${ledgerId}-offset`,
+            member.id,
+            member.name,
+            offsetAmount,
+            '充值后自动抵扣挂账金额',
+            body.operator || '系统操作员',
+            nowIso,
+          ),
+        );
+      }
+
+      await env.DB.batch(stmts);
+      return jsonOk({ ok: true, offsetAmount });
     }
 
     if (body.action === 'repay') {

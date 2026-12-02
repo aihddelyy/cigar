@@ -39,6 +39,7 @@ export const MembersWorkspace: React.FC = () => {
   const [newMemberOpen, setNewMemberOpen] = useState(false);
   const [topUpTarget, setTopUpTarget] = useState<Member | null>(null);
   const [topUpAmount, setTopUpAmount] = useState<number>(5000);
+  const [topUpAutoDeduct, setTopUpAutoDeduct] = useState<boolean>(true);
   const [repayTarget, setRepayTarget] = useState<Member | null>(null);
   const [repayAmount, setRepayAmount] = useState<number>(0);
   const [repayVia, setRepayVia] = useState<'cash' | 'balance'>('cash');
@@ -114,7 +115,13 @@ export const MembersWorkspace: React.FC = () => {
     setModalError(null);
     setIsSubmittingMemberAction(true);
     try {
-      const res = await topUpMember(topUpTarget.id, topUpAmount);
+      const res = await topUpMember(
+        topUpTarget.id,
+        topUpAmount,
+        undefined,
+        undefined,
+        topUpTarget.creditTab > 0 && topUpAutoDeduct,
+      );
       if (!res.ok) {
         setModalError(res.error ?? '充值失败');
         return;
@@ -343,6 +350,7 @@ export const MembersWorkspace: React.FC = () => {
                         e.stopPropagation();
                         setModalError(null);
                         setTopUpAmount(5000);
+                        setTopUpAutoDeduct(true);
                         setTopUpTarget(m);
                       }}
                       className="px-3 py-1.5 rounded-lg bg-brass/15 hover:bg-brass text-brass hover:text-espresso border border-brass/30 text-xs font-semibold flex items-center gap-1 cursor-pointer"
@@ -363,7 +371,7 @@ export const MembersWorkspace: React.FC = () => {
                       className="px-3 py-1.5 rounded-lg bg-amber-aged/15 hover:bg-amber-aged text-amber-aged hover:text-espresso border border-amber-aged/30 text-xs font-semibold flex items-center gap-1 disabled:opacity-35 cursor-pointer"
                     >
                       <CreditCard className="w-3.5 h-3.5" />
-                      <span>挂账还款</span>
+                      <span>核销挂账</span>
                     </button>
                     <button
                       type="button"
@@ -613,6 +621,27 @@ export const MembersWorkspace: React.FC = () => {
                 className="w-full px-3 py-2.5 rounded-lg bg-mahogany border border-brass/25 font-mono text-base text-ivory"
               />
             </div>
+            {topUpTarget.creditTab > 0 && (
+              <div className="p-3 rounded-xl bg-amber-aged/10 border border-amber-aged/30 space-y-2 text-xs">
+                <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
+                  <span className="text-ivory font-medium">
+                    充值后自动优先抵扣挂账（待核销 {formatCNYDecimal(topUpTarget.creditTab)}）
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={topUpAutoDeduct}
+                    onChange={(e) => setTopUpAutoDeduct(e.target.checked)}
+                    className="rounded border-amber-aged/50 bg-mahogany text-brass w-4 h-4"
+                  />
+                </label>
+                {topUpAutoDeduct && topUpAmount > 0 && (
+                  <div className="text-[11px] text-amber-aged font-mono pt-1 border-t border-amber-aged/20">
+                    本次抵扣挂账 {formatCNYDecimal(Math.min(topUpAmount, topUpTarget.creditTab))}，剩余{' '}
+                    {formatCNYDecimal(Math.max(0, topUpAmount - topUpTarget.creditTab))} 计入储值余额
+                  </div>
+                )}
+              </div>
+            )}
             {modalError && <div className="text-xs text-crimson">{modalError}</div>}
             <button
               type="submit"
@@ -633,7 +662,7 @@ export const MembersWorkspace: React.FC = () => {
             className="w-full max-w-sm rounded-2xl bg-cedar border border-brass/30 p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-ivory">挂账还款 · {repayTarget.name}</h3>
+              <h3 className="text-base font-semibold text-ivory">核销挂账 · {repayTarget.name}</h3>
               <button
                 type="button"
                 onClick={() => setRepayTarget(null)}
@@ -642,11 +671,20 @@ export const MembersWorkspace: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-xs text-ash">
-              当前待核销挂账：
-              <strong className="font-mono text-amber-aged">
-                {formatCNYDecimal(repayTarget.creditTab)}
-              </strong>
+            <div className="flex items-center justify-between text-xs text-ash">
+              <span>
+                当前待核销挂账：
+                <strong className="font-mono text-amber-aged">
+                  {formatCNYDecimal(repayTarget.creditTab)}
+                </strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setRepayAmount(repayTarget.creditTab)}
+                className="text-brass hover:underline cursor-pointer"
+              >
+                全部核销
+              </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -658,7 +696,7 @@ export const MembersWorkspace: React.FC = () => {
                     : 'bg-mahogany text-ash border-brass/15'
                 }`}
               >
-                现金/转账还款
+                现金/转账核销
               </button>
               <button
                 type="button"

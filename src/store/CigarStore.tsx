@@ -127,6 +127,7 @@ interface CigarStoreContextValue extends PersistedState {
     amount: number,
     note?: string,
     requestId?: string,
+    autoDeductCredit?: boolean,
   ) => Promise<{ ok: boolean; error?: string }>;
   repayMemberCredit: (
     memberId: string,
@@ -605,7 +606,13 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }));
   };
 
-  const topUpMember = async (memberId: string, amount: number, note?: string, requestId?: string) => {
+  const topUpMember = async (
+    memberId: string,
+    amount: number,
+    note?: string,
+    requestId?: string,
+    autoDeductCredit?: boolean,
+  ) => {
     if (inFlightRef.current.has('topup')) {
       return { ok: false, error: '正在处理充值请求，请勿重复点击' };
     }
@@ -621,6 +628,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
               requestId: reqId,
               id: memberId,
               amount,
+              autoDeductCredit: Boolean(autoDeductCredit),
               note,
               operator: operatorName,
             }),
@@ -631,30 +639,59 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           return { ok: false, error: err instanceof Error ? err.message : '充值失败' };
         }
       }
-    if (amount <= 0) return { ok: false, error: '充值金额必须大于 0' };
-    const member = state.members.find((m) => m.id === memberId);
-    if (!member) return { ok: false, error: '未找到该会员' };
-    const nowIso = new Date().toISOString();
-    setState((prev) => ({
-      ...prev,
-      members: prev.members.map((m) =>
-        m.id === memberId ? { ...m, balance: Number((m.balance + amount).toFixed(2)) } : m,
-      ),
-      ledgerRecords: [
+      if (amount <= 0) return { ok: false, error: '充值金额必须大于 0' };
+      const member = state.members.find((m) => m.id === memberId);
+      if (!member) return { ok: false, error: '未找到该会员' };
+      const offsetAmount =
+        autoDeductCredit && member.creditTab > 0
+          ? Number(Math.min(amount, member.creditTab).toFixed(2))
+          : 0;
+      const balanceAdd = Number((amount - offsetAmount).toFixed(2));
+      const nowIso = new Date().toISOString();
+
+      const newLedgers: MemberLedgerRecord[] = [
         {
-          id: `ml-${Date.now()}`,
+          id: reqId,
           memberId,
           memberName: member.name,
           type: 'topup',
           amount,
-          note: note?.trim() || '会员储值充值',
+          note:
+            note?.trim() ||
+            (offsetAmount > 0
+              ? `会员储值充值（自动抵扣挂账 ¥${offsetAmount.toFixed(2)}，余 ¥${balanceAdd.toFixed(2)} 入余额）`
+              : '会员储值充值'),
           operator: operatorName,
           createdAt: nowIso,
         },
-        ...prev.ledgerRecords,
-      ],
-    }));
-    return { ok: true };
+      ];
+      if (offsetAmount > 0) {
+        newLedgers.unshift({
+          id: `${reqId}-offset`,
+          memberId,
+          memberName: member.name,
+          type: 'repay_balance',
+          amount: offsetAmount,
+          note: '充值后自动抵扣挂账金额',
+          operator: operatorName,
+          createdAt: nowIso,
+        });
+      }
+
+      setState((prev) => ({
+        ...prev,
+        members: prev.members.map((m) =>
+          m.id === memberId
+            ? {
+                ...m,
+                balance: Number((m.balance + balanceAdd).toFixed(2)),
+                creditTab: Math.max(0, Number((m.creditTab - offsetAmount).toFixed(2))),
+              }
+            : m,
+        ),
+        ledgerRecords: [...newLedgers, ...prev.ledgerRecords],
+      }));
+      return { ok: true };
     } finally {
       inFlightRef.current.delete('topup');
     }

@@ -5,6 +5,7 @@ import {
   Calendar,
   CheckCircle2,
   Crown,
+  Download,
   Gift,
   ReceiptText,
   RotateCcw,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useCigarStore } from '../store/CigarStore';
 import { MemberLedgerRecord, NavTab, PaymentMethod, SaleOrder } from '../types';
+import { downloadCsv } from '../utils/csv';
 import {
   formatCNY,
   formatCNYDecimal,
@@ -430,7 +432,7 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
       <div className="rounded-xl bg-cedar border border-brass/15 overflow-hidden">
         {/* Query Tabs */}
         <div className="p-4 border-b border-brass/15 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setQueryTab('orders')}
@@ -454,6 +456,63 @@ export const OverviewWorkspace: React.FC<OverviewWorkspaceProps> = ({ onNavigate
             >
               <Wallet className="w-4 h-4" />
               <span>会员充值与资金记录 ({filteredLedger.length})</span>
+            </button>
+            <button
+              type="button"
+              disabled={queryTab === 'orders' ? filteredOrders.length === 0 : filteredLedger.length === 0}
+              onClick={() => {
+                if (queryTab === 'orders') {
+                  downloadCsv(
+                    `销售订单明细_${periodLabel}.csv`,
+                    [
+                      '订单号',
+                      '消费时间',
+                      '客户',
+                      '结算方式',
+                      '商品明细',
+                      '原价(元)',
+                      '优惠/扣减(元)',
+                      '实收金额(元)',
+                      '备注',
+                      '操作员',
+                    ],
+                    filteredOrders.map((o) => [
+                      o.orderNo,
+                      formatDateTime(o.createdAt),
+                      o.memberName,
+                      PAYMENT_METHOD_META[o.paymentMethod].label,
+                      o.items
+                        .map(
+                          (it) =>
+                            `${it.productName}(${it.unit === 'box' ? '整盒' : '单支'}x${it.quantity})`,
+                        )
+                        .join(' ; '),
+                      o.subtotal,
+                      o.discountAmount,
+                      o.finalAmount,
+                      o.note ?? '',
+                      o.operator,
+                    ]),
+                  );
+                } else {
+                  downloadCsv(
+                    `会员资金流水_${periodLabel}.csv`,
+                    ['会员姓名', '记录类型', '金额(元)', '备注', '操作员', '时间'],
+                    filteredLedger.map((r) => [
+                      r.memberName,
+                      LEDGER_TYPE_META[r.type].label,
+                      `${LEDGER_TYPE_META[r.type].sign}${r.amount}`,
+                      r.note ?? '',
+                      r.operator,
+                      formatDateTime(r.createdAt),
+                    ]),
+                  );
+                }
+              }}
+              className="px-3 py-2 rounded-xl bg-mahogany hover:bg-brass/15 text-ash hover:text-brass border border-brass/20 text-xs font-medium flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>导出 CSV</span>
             </button>
           </div>
 

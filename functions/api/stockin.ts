@@ -110,3 +110,44 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return jsonError(err instanceof Error ? err.message : '入库失败', 500);
   }
 };
+
+export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
+  try {
+    const url = new URL(request.url);
+    const id = url.searchParams.get('id');
+    if (!id) return jsonError('缺少入库批次 ID');
+
+    const record = await env.DB.prepare('SELECT * FROM stock_in_records WHERE id = ?')
+      .bind(id)
+      .first<Record<string, unknown>>();
+    if (!record) return jsonError('未找到该入库批次（可能已被撤销）', 404);
+
+    const productId = String(record.product_id);
+    const sticksAdded = Number(record.sticks_added || 0);
+    const prod = await env.DB.prepare('SELECT id, name, stock_sticks, unit_label FROM products WHERE id = ?')
+      .bind(productId)
+      .first<Record<string, unknown>>();
+
+    const stmts: D1PreparedStatement[] = [];
+    if (prod) {
+      const currentStock = Number(prod.stock_sticks || 0);
+      if (currentStock < sticksAdded) {
+        return jsonError(
+          `「${prod.name}」当前库存（${currentStock} ${prod.unit_label}）不足以撤销该入库批次（${sticksAdded} ${prod.unit_label}），可能已有部分售出`,
+        );
+      }
+      stmts.push(
+        env.DB.prepare('UPDATE products SET stock_sticks = stock_sticks - ? WHERE id = ?').bind(
+          sticksAdded,
+          productId,
+        ),
+      );
+    }
+
+    stmts.push(env.DB.prepare('DELETE FROM stock_in_records WHERE id = ?').bind(id));
+    await env.DB.batch(stmts);
+    return jsonOk({ ok: true });
+  } catch (err) {
+    return jsonError(err instanceof Error ? err.message : '撤销入库批次失败', 500);
+  }
+};

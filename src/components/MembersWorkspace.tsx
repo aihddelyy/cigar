@@ -1,7 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { CreditCard, Crown, Edit3, Percent, Plus, RotateCcw, Search, Wallet, X } from 'lucide-react';
+import {
+  CreditCard,
+  Crown,
+  Download,
+  Edit3,
+  Percent,
+  Plus,
+  RotateCcw,
+  Search,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { UpdateMemberInput, useCigarStore } from '../store/CigarStore';
 import { Member, MemberLedgerRecord, MemberTier } from '../types';
+import { downloadCsv } from '../utils/csv';
 import { formatCNY, formatCNYDecimal, formatDateTime, formatDiscountLabel } from '../utils/format';
 
 export const MembersWorkspace: React.FC = () => {
@@ -205,14 +217,51 @@ export const MembersWorkspace: React.FC = () => {
             管理 VIP 会员等级、专属折扣、储值余额充值及签单挂账还款
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setNewMemberOpen(true)}
-          className="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-brass hover:bg-brass-light text-espresso text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>新增 VIP 会员</span>
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            disabled={filteredMembers.length === 0}
+            onClick={() =>
+              downloadCsv(
+                `会员余额与挂账汇总_${new Date().toISOString().slice(0, 10)}.csv`,
+                [
+                  '姓名',
+                  '手机号',
+                  '会员等级',
+                  '默认折扣(%)',
+                  '储值余额(元)',
+                  '已挂账金额(元)',
+                  '信用额度(元)',
+                  '剩余可用额度(元)',
+                  '私藏柜编号',
+                ],
+                filteredMembers.map((m) => [
+                  m.name,
+                  m.phone,
+                  m.tier,
+                  m.defaultDiscountPercent,
+                  m.balance,
+                  m.creditTab,
+                  m.creditLimit,
+                  Math.max(0, m.creditLimit - m.creditTab),
+                  m.lockerNumber ?? '',
+                ]),
+              )
+            }
+            className="px-3.5 py-2.5 rounded-xl bg-cedar hover:bg-brass/15 text-ash hover:text-brass border border-brass/20 text-xs font-medium flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            <span>导出 CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setNewMemberOpen(true)}
+            className="px-4 py-2.5 rounded-xl bg-brass hover:bg-brass-light text-espresso text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>新增 VIP 会员</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

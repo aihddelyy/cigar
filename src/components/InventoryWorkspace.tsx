@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Edit3, ImagePlus, PackageCheck, Search, X } from 'lucide-react';
+import { Download, Edit3, ImagePlus, PackageCheck, Search, X } from 'lucide-react';
 import { NewProductInput, useCigarStore } from '../store/CigarStore';
 import { CigarCategory, CigarProduct } from '../types';
+import { downloadCsv } from '../utils/csv';
 import { CATEGORY_LABELS, formatCNY } from '../utils/format';
 import {
   compressImageFile,
@@ -105,17 +106,66 @@ export const InventoryWorkspace: React.FC = () => {
             实时盘点各养护柜余量、编辑雪茄 SKU 参数、售价与低库存预警线
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOnlyLowStock((v) => !v)}
-          className={`self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-medium border cursor-pointer ${
-            onlyLowStock
-              ? 'bg-amber-aged/20 text-amber-aged border-amber-aged/40'
-              : 'bg-cedar text-ash border-brass/20 hover:text-ivory'
-          }`}
-        >
-          仅看低库存预警
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setOnlyLowStock((v) => !v)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-medium border cursor-pointer ${
+              onlyLowStock
+                ? 'bg-amber-aged/20 text-amber-aged border-amber-aged/40'
+                : 'bg-cedar text-ash border-brass/20 hover:text-ivory'
+            }`}
+          >
+            仅看低库存预警
+          </button>
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={() =>
+              downloadCsv(
+                `雪茄库存台账_${new Date().toISOString().slice(0, 10)}.csv`,
+                [
+                  'SKU',
+                  '品名',
+                  '英文名',
+                  '分类',
+                  '产地/系列',
+                  '浓郁度',
+                  '风味特色',
+                  '养护柜',
+                  '进货成本(元)',
+                  '单支售价(元)',
+                  '整盒支数',
+                  '整盒售价(元)',
+                  '当前库存',
+                  '单位',
+                  '预警阈值',
+                ],
+                filtered.map((p) => [
+                  p.sku,
+                  p.name,
+                  p.englishName,
+                  CATEGORY_LABELS[p.category],
+                  p.origin,
+                  p.strength,
+                  p.flavorNotes ?? '',
+                  p.humidorLocation,
+                  p.costPrice,
+                  p.stickPrice,
+                  p.boxSize,
+                  p.boxPrice,
+                  p.stockSticks,
+                  p.unitLabel,
+                  p.lowStockThreshold,
+                ]),
+              )
+            }
+            className="px-3.5 py-2 rounded-xl bg-cedar hover:bg-brass/15 text-ash hover:text-brass border border-brass/20 text-xs font-medium flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>导出 CSV</span>
+          </button>
+        </div>
       </div>
 
       {/* Filters */}

@@ -1,7 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import { ArchiveRestore, CheckCircle2, ImagePlus, Plus, X } from 'lucide-react';
+import {
+  ArchiveRestore,
+  CheckCircle2,
+  Download,
+  ImagePlus,
+  Plus,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import { useCigarStore } from '../store/CigarStore';
-import { CigarCategory, SaleUnit } from '../types';
+import { CigarCategory, SaleUnit, StockInRecord } from '../types';
+import { downloadCsv } from '../utils/csv';
 import { CATEGORY_LABELS, formatCNYDecimal, formatDateTime } from '../utils/format';
 import {
   compressImageFile,
@@ -10,7 +19,7 @@ import {
 } from '../utils/imageHelper';
 
 export const StockInWorkspace: React.FC = () => {
-  const { products, stockInRecords, submitStockIn, createProduct } = useCigarStore();
+  const { products, stockInRecords, submitStockIn, cancelStockIn, createProduct } = useCigarStore();
 
   const [selectedProductId, setSelectedProductId] = useState<string>(products[0]?.id ?? '');
   const [unit, setUnit] = useState<SaleUnit>('box');
@@ -24,6 +33,8 @@ export const StockInWorkspace: React.FC = () => {
   const [note, setNote] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [isSubmittingStockIn, setIsSubmittingStockIn] = useState(false);
+  const [cancelBatchTarget, setCancelBatchTarget] = useState<StockInRecord | null>(null);
+  const [isCancellingBatch, setIsCancellingBatch] = useState(false);
 
   const [newSkuModalOpen, setNewSkuModalOpen] = useState(false);
   const [newSkuForm, setNewSkuForm] = useState({
@@ -117,6 +128,47 @@ export const StockInWorkspace: React.FC = () => {
     const nextUnit: SaleUnit = created.boxSize > 1 ? 'box' : 'stick';
     setUnit(nextUnit);
     setUnitCost(nextUnit === 'box' ? created.costPrice * created.boxSize : created.costPrice);
+  };
+
+  const confirmCancelBatch = async () => {
+    if (!cancelBatchTarget || isCancellingBatch) return;
+    setFeedback(null);
+    setIsCancellingBatch(true);
+    try {
+      const res = await cancelStockIn(cancelBatchTarget.id);
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error ?? '撤销入库批次失败' });
+        setCancelBatchTarget(null);
+        return;
+      }
+      setFeedback({
+        type: 'ok',
+        text: `入库批次 ${cancelBatchTarget.batchNo} 已撤销，已从库存中扣回 ${cancelBatchTarget.sticksAdded} 支`,
+      });
+      setCancelBatchTarget(null);
+    } finally {
+      setIsCancellingBatch(false);
+    }
+  };
+
+  const exportStockInCsv = () => {
+    downloadCsv(
+      `雪茄入库批次台账_${new Date().toISOString().slice(0, 10)}.csv`,
+      ['批次号', '商品名称', '入库单位', '入库数量', '折合支数', '单价(元)', '总成本(元)', '养护柜', '操作人', '备注', '入库时间'],
+      stockInRecords.map((r) => [
+        r.batchNo,
+        r.productName,
+        r.unit === 'box' ? '整盒' : '单支',
+        r.quantityInput,
+        r.sticksAdded,
+        r.unitCost,
+        r.totalCost,
+        r.humidorLocation,
+        r.operator,
+        r.note ?? '',
+        formatDateTime(r.createdAt),
+      ]),
+    );
   };
 
   return (
@@ -295,46 +347,136 @@ export const StockInWorkspace: React.FC = () => {
 
         {/* Right: Batch History */}
         <div className="lg:col-span-7 rounded-xl bg-cedar border border-brass/15 overflow-hidden">
-          <div className="p-4 border-b border-brass/15 flex items-center justify-between">
+          <div className="p-4 border-b border-brass/15 flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-ivory">近期入库批次台账</h2>
-            <span className="text-xs font-mono text-ash">共 {stockInRecords.length} 笔</span>
+            <div className="flex items-center gap-2.5">
+              <span className="text-xs font-mono text-ash">共 {stockInRecords.length} 笔</span>
+              <button
+                type="button"
+                disabled={stockInRecords.length === 0}
+                onClick={exportStockInCsv}
+                className="px-2.5 py-1.5 rounded-lg bg-mahogany hover:bg-brass/15 text-ash hover:text-brass border border-brass/20 text-xs font-medium flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>导出 CSV</span>
+              </button>
+            </div>
           </div>
 
           <div className="divide-y divide-brass/10">
-            {stockInRecords.map((rec) => (
-              <div
-                key={rec.id}
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-mahogany/40"
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-brass">
-                      {rec.batchNo}
-                    </span>
-                    <span className="text-sm font-medium text-ivory">{rec.productName}</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-mahogany text-ash font-mono">
-                      柜位 {rec.humidorLocation}
-                    </span>
+            {stockInRecords.length === 0 ? (
+              <div className="p-8 text-center text-sm text-ash">暂无入库批次记录</div>
+            ) : (
+              stockInRecords.map((rec) => (
+                <div
+                  key={rec.id}
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-mahogany/40"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold text-brass">
+                        {rec.batchNo}
+                      </span>
+                      <span className="text-sm font-medium text-ivory">{rec.productName}</span>
+                      <span className="text-[11px] px-2 py-0.5 rounded bg-mahogany text-ash font-mono">
+                        柜位 {rec.humidorLocation}
+                      </span>
+                    </div>
+                    <div className="text-xs text-ash">
+                      {formatDateTime(rec.createdAt)} · 操作人：{rec.operator}
+                      {rec.note ? ` · ${rec.note}` : ''}
+                    </div>
                   </div>
-                  <div className="text-xs text-ash">
-                    {formatDateTime(rec.createdAt)} · 操作人：{rec.operator}
-                    {rec.note ? ` · ${rec.note}` : ''}
-                  </div>
-                </div>
 
-                <div className="flex items-center justify-between sm:flex-col sm:items-end gap-1 shrink-0">
-                  <span className="font-mono text-sm font-semibold text-sage">
-                    +{rec.sticksAdded} 支
-                  </span>
-                  <span className="font-mono text-xs text-ash">
-                    成本 {formatCNYDecimal(rec.totalCost)}
-                  </span>
+                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                    <div className="text-left sm:text-right">
+                      <span className="block font-mono text-sm font-semibold text-sage">
+                        +{rec.sticksAdded} 支
+                      </span>
+                      <span className="block font-mono text-xs text-ash">
+                        成本 {formatCNYDecimal(rec.totalCost)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCancelBatchTarget(rec)}
+                      className="px-2.5 py-1.5 rounded-lg bg-mahogany hover:bg-crimson/20 text-ash hover:text-crimson border border-brass/15 hover:border-crimson/40 text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>撤销</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>
+
+      {/* Cancel Stock-In Batch Confirmation Modal */}
+      {cancelBatchTarget && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-cedar border border-crimson/40 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-crimson/15 border border-crimson/35 flex items-center justify-center text-crimson shrink-0">
+                  <RotateCcw className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-ivory">确认撤销入库批次？</h3>
+                  <p className="text-xs font-mono text-brass mt-0.5">{cancelBatchTarget.batchNo}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCancelBatchTarget(null)}
+                className="p-1.5 rounded-lg bg-mahogany text-ash hover:text-ivory cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-3 rounded-xl bg-mahogany/70 border border-brass/15 space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-ash">商品名称</span>
+                <span className="text-ivory font-medium">{cancelBatchTarget.productName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ash">入库数量</span>
+                <span className="font-mono font-bold text-sage">
+                  +{cancelBatchTarget.sticksAdded} 支
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-ash">进货成本</span>
+                <span className="font-mono text-ivory">
+                  {formatCNYDecimal(cancelBatchTarget.totalCost)}
+                </span>
+              </div>
+            </div>
+            <p className="text-xs text-ash leading-relaxed">
+              撤销后将从商品当前库存中扣回 {cancelBatchTarget.sticksAdded} 支，并移除此条入库批次记录。
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={isCancellingBatch}
+                onClick={() => setCancelBatchTarget(null)}
+                className="py-2.5 rounded-xl bg-mahogany hover:bg-espresso border border-brass/20 text-xs font-semibold text-ivory cursor-pointer disabled:opacity-50"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={isCancellingBatch}
+                onClick={() => void confirmCancelBatch()}
+                className="py-2.5 rounded-xl bg-crimson hover:bg-crimson/90 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isCancellingBatch ? '正在撤销...' : '确认撤销'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* New SKU Modal */}
       {newSkuModalOpen && (

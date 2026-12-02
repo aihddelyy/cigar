@@ -116,6 +116,7 @@ interface CigarStoreContextValue extends PersistedState {
   submitStockIn: (
     input: StockInInput,
   ) => Promise<{ ok: true; record: StockInRecord } | { ok: false; error: string }>;
+  cancelStockIn: (recordId: string) => Promise<{ ok: boolean; error?: string }>;
   createProduct: (input: NewProductInput) => Promise<CigarProduct>;
   updateProduct: (productId: string, input: NewProductInput) => Promise<void>;
   adjustProductStock: (productId: string, newStockSticks: number) => Promise<void>;
@@ -466,6 +467,48 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return { ok: true, record };
     } finally {
       inFlightRef.current.delete('stockin');
+    }
+  };
+
+  const cancelStockIn = async (recordId: string): Promise<{ ok: boolean; error?: string }> => {
+    if (inFlightRef.current.has('cancel_stockin')) {
+      return { ok: false, error: '正在处理撤销入库请求，请勿重复点击' };
+    }
+    inFlightRef.current.add('cancel_stockin');
+    try {
+      if (storageMode === 'd1') {
+        try {
+          await apiJson(`/api/stockin?id=${encodeURIComponent(recordId)}`, { method: 'DELETE' });
+          await refreshFromD1();
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : '撤销入库批次失败' };
+        }
+      }
+
+      const rec = state.stockInRecords.find((r) => r.id === recordId);
+      if (!rec) return { ok: false, error: '未找到该入库批次' };
+
+      const prod = state.products.find((p) => p.id === rec.productId);
+      if (prod && prod.stockSticks < rec.sticksAdded) {
+        return {
+          ok: false,
+          error: `「${prod.name}」当前库存（${prod.stockSticks} ${prod.unitLabel}）不足以撤销该入库批次（${rec.sticksAdded} ${prod.unitLabel}）`,
+        };
+      }
+
+      setState((prev) => ({
+        ...prev,
+        products: prev.products.map((p) =>
+          p.id === rec.productId
+            ? { ...p, stockSticks: Math.max(0, p.stockSticks - rec.sticksAdded) }
+            : p,
+        ),
+        stockInRecords: prev.stockInRecords.filter((r) => r.id !== recordId),
+      }));
+      return { ok: true };
+    } finally {
+      inFlightRef.current.delete('cancel_stockin');
     }
   };
 
@@ -1015,6 +1058,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         checkoutOrder,
         cancelOrder,
         submitStockIn,
+        cancelStockIn,
         createProduct,
         updateProduct,
         adjustProductStock,

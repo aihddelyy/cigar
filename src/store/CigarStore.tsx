@@ -16,6 +16,7 @@ import {
   MemberLedgerRecord,
   MemberTier,
   PaymentMethod,
+  PokerRankingRecord,
   SaleOrder,
   SaleUnit,
   StaffMember,
@@ -34,6 +35,7 @@ interface PersistedState {
   ledgerRecords: MemberLedgerRecord[];
   heldOrders: HeldOrder[];
   staffList: StaffMember[];
+  pokerRankings?: PokerRankingRecord[];
 }
 
 export interface CheckoutInput {
@@ -154,6 +156,20 @@ interface CigarStoreContextValue extends PersistedState {
   logout: () => void;
   holdOrder: (order: Omit<HeldOrder, 'id' | 'createdAt'>) => Promise<void>;
   removeHeldOrder: (heldId: string) => Promise<void>;
+  refreshPokerRankings: () => Promise<void>;
+  upsertPokerRanking: (input: {
+    month: string;
+    playerName: string;
+    points: number;
+    mode: 'add' | 'set';
+    gamesDelta?: number;
+    note?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  updatePokerRanking: (
+    id: string,
+    input: { playerName: string; points: number; gamesPlayed: number; note?: string },
+  ) => Promise<{ ok: boolean; error?: string }>;
+  deletePokerRanking: (id: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 const CigarStoreContext = createContext<CigarStoreContextValue | null>(null);
@@ -172,6 +188,7 @@ function loadLocalFallback(): PersistedState {
           ledgerRecords: parsed.ledgerRecords ?? INITIAL_LEDGER_RECORDS,
           heldOrders: parsed.heldOrders ?? [],
           staffList: parsed.staffList ?? INITIAL_STAFF,
+          pokerRankings: parsed.pokerRankings ?? [],
         };
       }
     }
@@ -186,6 +203,7 @@ function loadLocalFallback(): PersistedState {
     ledgerRecords: INITIAL_LEDGER_RECORDS,
     heldOrders: [],
     staffList: INITIAL_STAFF,
+    pokerRankings: [],
   };
 }
 
@@ -1125,10 +1143,145 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return { ok: true };
   };
 
+  const refreshPokerRankings = useCallback(async () => {
+    if (storageMode !== 'd1') return;
+    try {
+      const res = await apiJson<{ rankings: PokerRankingRecord[] }>('/api/poker');
+      setState((prev) => ({ ...prev, pokerRankings: res.rankings }));
+    } catch {
+      // ignore transient TV polling error
+    }
+  }, [storageMode]);
+
+  const upsertPokerRanking = async (input: {
+    month: string;
+    playerName: string;
+    points: number;
+    mode: 'add' | 'set';
+    gamesDelta?: number;
+    note?: string;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (inFlightRef.current.has('poker_upsert')) {
+      return { ok: false, error: '正在保存积分，请勿重复点击' };
+    }
+    inFlightRef.current.add('poker_upsert');
+    try {
+      if (storageMode === 'd1') {
+        try {
+          await apiJson('/api/poker', {
+            method: 'POST',
+            body: JSON.stringify(input),
+          });
+          await refreshPokerRankings();
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : '保存玩家积分失败' };
+        }
+      }
+
+      const month = input.month.trim();
+      const playerName = input.playerName.trim();
+      if (!month || !playerName) return { ok: false, error: '请填写月份和玩家姓名' };
+      const nowIso = new Date().toISOString();
+      const gamesDelta = input.gamesDelta ?? 1;
+
+      setState((prev) => {
+        const list = prev.pokerRankings ?? [];
+        const idx = list.findIndex((r) => r.month === month && r.playerName === playerName);
+        if (idx >= 0) {
+          const existing = list[idx];
+          const updated: PokerRankingRecord = {
+            ...existing,
+            points:
+              input.mode === 'add'
+                ? Number((existing.points + input.points).toFixed(2))
+                : Number(input.points.toFixed(2)),
+            gamesPlayed:
+              input.mode === 'add'
+                ? Math.max(1, existing.gamesPlayed + gamesDelta)
+                : Math.max(1, existing.gamesPlayed),
+            note: input.note?.trim() || existing.note,
+            updatedAt: nowIso,
+          };
+          return {
+            ...prev,
+            pokerRankings: list.map((r, i) => (i === idx ? updated : r)),
+          };
+        }
+        const created: PokerRankingRecord = {
+          id: `pk-${Date.now()}`,
+          month,
+          playerName,
+          points: Number(input.points.toFixed(2)),
+          gamesPlayed: Math.max(1, gamesDelta),
+          note: input.note?.trim() || undefined,
+          updatedAt: nowIso,
+        };
+        return { ...prev, pokerRankings: [created, ...list] };
+      });
+      return { ok: true };
+    } finally {
+      inFlightRef.current.delete('poker_upsert');
+    }
+  };
+
+  const updatePokerRanking = async (
+    id: string,
+    input: { playerName: string; points: number; gamesPlayed: number; note?: string },
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (storageMode === 'd1') {
+      try {
+        await apiJson('/api/poker', {
+          method: 'PUT',
+          body: JSON.stringify({ id, ...input }),
+        });
+        await refreshPokerRankings();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '更新排名失败' };
+      }
+    }
+    const nowIso = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      pokerRankings: (prev.pokerRankings ?? []).map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              playerName: input.playerName.trim(),
+              points: Number(input.points.toFixed(2)),
+              gamesPlayed: Math.max(1, Math.floor(input.gamesPlayed)),
+              note: input.note?.trim() || undefined,
+              updatedAt: nowIso,
+            }
+          : r,
+      ),
+    }));
+    return { ok: true };
+  };
+
+  const deletePokerRanking = async (id: string): Promise<{ ok: boolean; error?: string }> => {
+    if (storageMode === 'd1') {
+      try {
+        await apiJson(`/api/poker?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+        await refreshPokerRankings();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '删除排名失败' };
+      }
+    }
+    setState((prev) => ({
+      ...prev,
+      pokerRankings: (prev.pokerRankings ?? []).filter((r) => r.id !== id),
+    }));
+    return { ok: true };
+  };
+
   return (
     <CigarStoreContext.Provider
       value={{
         ...state,
+        pokerRankings: state.pokerRankings ?? [],
         isLoading,
         storageMode,
         currentStaffId,
@@ -1156,6 +1309,10 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         logout,
         holdOrder,
         removeHeldOrder,
+        refreshPokerRankings,
+        upsertPokerRanking,
+        updatePokerRanking,
+        deletePokerRanking,
       }}
     >
       {children}

@@ -4,8 +4,19 @@ import { ensureSeeded } from './_seed';
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   try {
     await ensureSeeded(env.DB);
+    await env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS poker_rankings (
+        id TEXT PRIMARY KEY,
+        month TEXT NOT NULL,
+        player_name TEXT NOT NULL,
+        points REAL NOT NULL DEFAULT 0,
+        games_played INTEGER NOT NULL DEFAULT 1,
+        note TEXT,
+        updated_at TEXT NOT NULL
+      )`,
+    ).run();
 
-    const [productsRes, membersRes, staffRes, ordersRes, stockInRes, ledgerRes, heldRes] =
+    const [productsRes, membersRes, staffRes, ordersRes, stockInRes, ledgerRes, heldRes, pokerRes] =
       await Promise.all([
         env.DB.prepare('SELECT * FROM products ORDER BY rowid ASC').all(),
         env.DB.prepare('SELECT * FROM members ORDER BY created_at DESC').all(),
@@ -14,6 +25,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
         env.DB.prepare('SELECT * FROM stock_in_records ORDER BY created_at DESC').all(),
         env.DB.prepare('SELECT * FROM member_ledger_records ORDER BY created_at DESC').all(),
         env.DB.prepare('SELECT * FROM held_orders ORDER BY created_at DESC').all(),
+        env.DB.prepare('SELECT * FROM poker_rankings ORDER BY month DESC, points DESC, updated_at ASC').all(),
       ]);
 
     const products = (productsRes.results ?? []).map((r: Record<string, unknown>) => ({
@@ -114,6 +126,16 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       createdAt: r.created_at,
     }));
 
+    const pokerRankings = (pokerRes.results ?? []).map((r: Record<string, unknown>) => ({
+      id: r.id,
+      month: r.month,
+      playerName: r.player_name,
+      points: Number(r.points || 0),
+      gamesPlayed: Number(r.games_played || 1),
+      note: r.note ?? undefined,
+      updatedAt: r.updated_at,
+    }));
+
     return jsonOk({
       products,
       members,
@@ -122,6 +144,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       stockInRecords,
       ledgerRecords,
       heldOrders,
+      pokerRankings,
     });
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : '加载云端数据失败', 500);

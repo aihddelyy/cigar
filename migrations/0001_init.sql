@@ -97,3 +97,13 @@ CREATE TABLE IF NOT EXISTS held_orders (
   items_json TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS poker_rankings (
+  id TEXT PRIMARY KEY,
+  month TEXT NOT NULL,
+  player_name TEXT NOT NULL,
+  points REAL NOT NULL DEFAULT 0,
+  games_played INTEGER NOT NULL DEFAULT 1,
+  note TEXT,
+  updated_at TEXT NOT NULL
+);

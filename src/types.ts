@@ -9,7 +9,17 @@ export type PaymentMethod = 'cash' | 'member_balance' | 'member_credit' | 'gift'
 
 export type SaleUnit = 'stick' | 'box';
 
-export type NavTab = 'overview' | 'pos' | 'stockin' | 'inventory' | 'members' | 'staff';
+export type NavTab = 'overview' | 'pos' | 'stockin' | 'inventory' | 'members' | 'poker' | 'staff';
+
+export interface PokerRankingRecord {
+  id: string;
+  month: string; // YYYY-MM
+  playerName: string;
+  points: number;
+  gamesPlayed: number;
+  note?: string;
+  updatedAt: string;
+}
 
 export type StaffRole = 'admin' | 'cashier';
 

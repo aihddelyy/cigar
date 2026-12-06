@@ -8,6 +8,7 @@ import {
   LogOut,
   Receipt,
   Thermometer,
+  Trophy,
   UserCog,
 } from 'lucide-react';
 import { NavTab } from '../types';
@@ -24,6 +25,7 @@ const DESKTOP_NAV: { id: NavTab; label: string; icon: React.ComponentType<{ clas
   { id: 'stockin', label: '入库登记', icon: ArchiveRestore },
   { id: 'inventory', label: '库存台账', icon: Boxes },
   { id: 'members', label: '会员与挂账', icon: Crown },
+  { id: 'poker', label: '德扑排行', icon: Trophy },
   { id: 'overview', label: '经营概览', icon: BarChart3 },
   { id: 'staff', label: '员工与权限', icon: UserCog },
 ];
@@ -153,6 +155,18 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ activeTab, onChangeTab
         </div>
 
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onChangeTab('poker')}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border flex items-center gap-1 min-h-[36px] ${
+              activeTab === 'poker'
+                ? 'bg-brass text-espresso border-brass'
+                : 'bg-mahogany text-ivory border-brass/20'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5" />
+            <span>排行</span>
+          </button>
           <button
             type="button"
             onClick={() => onChangeTab('staff')}

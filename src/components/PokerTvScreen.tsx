@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Award, Crown, Flame, RefreshCw, Trophy } from 'lucide-react';
+import { ArrowLeft, Award, Crown, Flame, Medal, RefreshCw, Sparkles, Trophy } from 'lucide-react';
 import { useCigarStore } from '../store/CigarStore';
 
 interface PokerTvScreenProps {
@@ -36,13 +36,11 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
 
   const listContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Live clock every second
   useEffect(() => {
     const timer = setInterval(() => setNowClock(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  // Auto-refresh leaderboard from D1 every 30 seconds
   useEffect(() => {
     const poll = setInterval(async () => {
       await refreshPokerRankings();
@@ -56,6 +54,16 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
       .filter((r) => r.month === selectedMonth)
       .sort((a, b) => b.points - a.points || a.updatedAt.localeCompare(b.updatedAt));
   }, [pokerRankings, selectedMonth]);
+
+  const maxPoints = useMemo(() => {
+    if (monthRankings.length === 0) return 1;
+    return Math.max(1, ...monthRankings.map((r) => r.points));
+  }, [monthRankings]);
+
+  const totalGames = useMemo(
+    () => monthRankings.reduce((sum, r) => sum + r.gamesPlayed, 0),
+    [monthRankings],
+  );
 
   // Smooth auto-scroll when the list overflows the TV viewport
   useEffect(() => {
@@ -96,86 +104,136 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
   };
 
   const clockStr = nowClock.toLocaleTimeString('zh-CN', { hour12: false });
+  const dateStr = nowClock.toLocaleDateString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
   const syncStr = lastSyncedAt.toLocaleTimeString('zh-CN', { hour12: false });
+  const leader = monthRankings[0];
 
   return (
-    <div className="h-[100dvh] bg-[#0B0908] text-ivory flex flex-col p-6 lg:p-8 overflow-hidden select-none">
-      {/* Top TV Header */}
-      <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-brass/25 shrink-0">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-brass/15 border border-brass/40 flex items-center justify-center text-brass shrink-0">
-            <Trophy className="w-8 h-8" />
+    <div className="relative h-[100dvh] bg-[#090706] text-ivory flex flex-col p-6 lg:px-12 lg:py-8 overflow-hidden select-none">
+      {/* Ambient Radial Spotlight & Subtle Suit Watermark */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 75% 45% at 50% 0%, rgba(201, 151, 91, 0.16) 0%, rgba(201, 151, 91, 0.04) 45%, transparent 75%)',
+        }}
+      />
+      <div className="pointer-events-none absolute top-10 right-14 text-[140px] font-serif text-brass/[0.03] leading-none tracking-widest hidden xl:block">
+        ♠ ♥ ♣ ♦
+      </div>
+
+      {/* Broadcast Header */}
+      <header className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-brass/25 shrink-0">
+        <div className="flex items-center gap-5">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-brass/30 via-brass/10 to-transparent border border-brass/50 shadow-[0_0_30px_rgba(201,151,91,0.2)] flex items-center justify-center text-brass shrink-0">
+            <Trophy className="w-9 h-9" />
           </div>
           <div>
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-bold tracking-[0.2em] text-brass uppercase flex items-center gap-1.5">
-                <Flame className="w-4 h-4" />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-brass/15 border border-brass/35 text-xs font-bold tracking-[0.18em] text-brass uppercase">
+                <Flame className="w-3.5 h-3.5" />
                 U茄德扑酒馆
               </span>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-sage/15 text-sage border border-sage/30 font-mono">
-                {storageMode === 'd1' ? '云端实时同步' : '本地模式'} · 每30秒自动刷新
+              <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-full bg-sage/15 text-sage border border-sage/30 font-mono">
+                <span className="w-1.5 h-1.5 rounded-full bg-sage animate-pulse" />
+                {storageMode === 'd1' ? '云端实时同步' : '本地模式'} · 30s 自动刷新
               </span>
             </div>
-            <h1 className="text-3xl lg:text-4xl font-bold tracking-tight text-ivory mt-1">
-              {formatMonthTitle(selectedMonth)} 德州扑克积分排行榜
+            <h1 className="text-3xl lg:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-[#F5EFE6] via-[#DFB277] to-[#C9975B] bg-clip-text text-transparent mt-1.5">
+              {formatMonthTitle(selectedMonth)} 德州扑克积分荣誉榜
             </h1>
           </div>
         </div>
 
-        {/* Clock & Controls */}
+        {/* Right: Clock & Subtle Controls */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="px-4 py-2 rounded-xl bg-cedar border border-brass/20 text-right">
-            <div className="font-mono text-2xl font-bold text-brass tabular-nums">{clockStr}</div>
-            <div className="text-[11px] font-mono text-ash">上次同步 {syncStr}</div>
+          <div className="px-4 py-2 rounded-xl bg-cedar/90 border border-brass/25 shadow-inner text-right">
+            <div className="font-mono text-2xl font-bold text-brass tabular-nums leading-tight">
+              {clockStr}
+            </div>
+            <div className="text-[11px] font-mono text-ash">
+              {dateStr} · 同步 {syncStr}
+            </div>
           </div>
 
           <input
             type="month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value || getCurrentMonthStr())}
-            className="px-3.5 py-2.5 rounded-xl bg-cedar border border-brass/25 text-sm font-mono text-ivory focus:outline-none focus:border-brass"
+            className="px-3 py-2.5 rounded-xl bg-cedar/80 border border-brass/20 text-xs font-mono text-ivory focus:outline-none focus:border-brass"
           />
 
           <button
             type="button"
             onClick={() => void handleManualRefresh()}
-            className="px-3.5 py-2.5 rounded-xl bg-cedar hover:bg-mahogany border border-brass/25 text-xs font-medium text-brass flex items-center gap-1.5 cursor-pointer"
+            title="立即刷新"
+            className="p-2.5 rounded-xl bg-cedar/80 hover:bg-mahogany border border-brass/20 text-brass cursor-pointer transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-            <span>刷新</span>
           </button>
 
           <button
             type="button"
             onClick={onExitTv}
-            className="px-3.5 py-2.5 rounded-xl bg-cedar hover:bg-mahogany border border-brass/20 text-xs font-medium text-ash hover:text-ivory flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2.5 rounded-xl bg-cedar/80 hover:bg-mahogany border border-brass/15 text-xs font-medium text-ash hover:text-ivory flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>返回后台</span>
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>后台</span>
           </button>
         </div>
       </header>
 
+      {/* Summary Bar */}
+      {monthRankings.length > 0 && (
+        <div className="relative z-10 grid grid-cols-3 gap-3 py-3.5 shrink-0">
+          <div className="px-4 py-2.5 rounded-xl bg-cedar/70 border border-brass/15 flex items-center justify-between">
+            <span className="text-xs text-ash">本月上榜玩家</span>
+            <span className="font-mono text-lg font-bold text-ivory">
+              {monthRankings.length} <span className="text-xs font-normal text-ash">位</span>
+            </span>
+          </div>
+          <div className="px-4 py-2.5 rounded-xl bg-cedar/70 border border-brass/15 flex items-center justify-between">
+            <span className="text-xs text-ash">累计参赛人次</span>
+            <span className="font-mono text-lg font-bold text-ivory">
+              {totalGames} <span className="text-xs font-normal text-ash">场</span>
+            </span>
+          </div>
+          <div className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#281E12]/90 to-cedar/70 border border-brass/30 flex items-center justify-between gap-2">
+            <span className="text-xs text-brass flex items-center gap-1 shrink-0">
+              <Sparkles className="w-3.5 h-3.5" />
+              当前榜首
+            </span>
+            <span className="text-sm lg:text-base font-bold text-ivory truncate">
+              {leader ? `${leader.playerName} (${leader.points}分)` : '—'}
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Column Header */}
       {monthRankings.length > 0 && (
-        <div className="grid grid-cols-12 gap-4 px-6 py-3 text-xs font-semibold tracking-wider text-ash uppercase border-b border-brass/15 shrink-0">
+        <div className="relative z-10 grid grid-cols-12 gap-4 px-6 py-2.5 text-[11px] font-semibold tracking-[0.14em] text-ash/90 uppercase border-b border-brass/15 shrink-0">
           <div className="col-span-2 sm:col-span-1">名次</div>
           <div className="col-span-5 sm:col-span-5">玩家姓名</div>
           <div className="col-span-2 hidden sm:block text-center">参赛场次</div>
-          <div className="col-span-2 hidden sm:block">备注</div>
+          <div className="col-span-2 hidden sm:block">战绩备注</div>
           <div className="col-span-5 sm:col-span-2 text-right">积分</div>
         </div>
       )}
 
-      {/* Single-Row-Per-Player Scrollable Leaderboard */}
+      {/* Single-Row-Per-Player Auto-Scrolling Leaderboard */}
       <main
         ref={listContainerRef}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
-        className="flex-1 overflow-y-auto py-4 space-y-2.5 pr-1"
+        className="relative z-10 flex-1 overflow-y-auto py-3 space-y-2.5 pr-1"
       >
         {monthRankings.length === 0 ? (
-          <div className="h-full min-h-[300px] rounded-3xl bg-cedar/60 border border-dashed border-brass/25 flex flex-col items-center justify-center text-center p-8">
+          <div className="h-full min-h-[300px] rounded-3xl bg-cedar/50 border border-dashed border-brass/25 flex flex-col items-center justify-center text-center p-8">
             <Trophy className="w-16 h-16 text-brass/40 mb-4" />
             <div className="text-2xl font-semibold text-ivory">
               {formatMonthTitle(selectedMonth)} 暂未录入玩家积分
@@ -187,27 +245,29 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
         ) : (
           monthRankings.map((player, idx) => {
             const rank = idx + 1;
+            const barWidth = Math.max(4, Math.min(100, Math.round((player.points / maxPoints) * 100)));
+
             const rowStyle =
               rank === 1
-                ? 'bg-gradient-to-r from-[#2E2212] via-[#1B1613] to-[#15110E] border-brass/70 shadow-[0_0_24px_rgba(201,151,91,0.12)]'
+                ? 'bg-gradient-to-r from-[#332412] via-[#1E1712] to-[#14100D] border-brass/80 border-l-4 border-l-brass shadow-[0_6px_28px_rgba(201,151,91,0.16)]'
                 : rank === 2
-                  ? 'bg-gradient-to-r from-[#22252A] via-[#1B1613] to-[#15110E] border-[#CBD5E1]/40'
+                  ? 'bg-gradient-to-r from-[#23272E] via-[#191614] to-[#14100D] border-[#CBD5E1]/45 border-l-4 border-l-[#E2E8F0]'
                   : rank === 3
-                    ? 'bg-gradient-to-r from-[#281C16] via-[#1B1613] to-[#15110E] border-[#D97746]/45'
-                    : 'bg-cedar border-brass/15';
+                    ? 'bg-gradient-to-r from-[#2A1D16] via-[#191614] to-[#14100D] border-[#D97746]/50 border-l-4 border-l-[#D97746]'
+                    : 'bg-cedar/85 border-brass/15 hover:border-brass/30';
 
             const badgeStyle =
               rank === 1
-                ? 'bg-brass text-espresso'
+                ? 'bg-gradient-to-br from-[#F0CA8E] to-[#B88242] text-espresso shadow-md'
                 : rank === 2
-                  ? 'bg-[#E2E8F0] text-[#0F172A]'
+                  ? 'bg-gradient-to-br from-[#F1F5F9] to-[#94A3B8] text-[#0F172A]'
                   : rank === 3
-                    ? 'bg-[#D97746] text-espresso'
+                    ? 'bg-gradient-to-br from-[#FDBA74] to-[#C25E2E] text-espresso'
                     : 'bg-mahogany text-brass border border-brass/25';
 
             const scoreColor =
               rank === 1
-                ? 'text-brass'
+                ? 'text-[#F0CA8E]'
                 : rank === 2
                   ? 'text-[#E2E8F0]'
                   : rank === 3
@@ -217,10 +277,16 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
             return (
               <div
                 key={player.id}
-                className={`grid grid-cols-12 items-center gap-4 px-6 py-4 rounded-2xl border ${rowStyle}`}
+                className={`relative overflow-hidden grid grid-cols-12 items-center gap-4 px-6 py-4 rounded-2xl border transition-colors ${rowStyle}`}
               >
+                {/* Subtle Proportional Score Bar */}
+                <div
+                  className="pointer-events-none absolute inset-y-0 left-0 bg-brass/[0.04]"
+                  style={{ width: `${barWidth}%` }}
+                />
+
                 {/* Rank */}
-                <div className="col-span-2 sm:col-span-1 flex items-center gap-2">
+                <div className="relative col-span-2 sm:col-span-1 flex items-center">
                   <span
                     className={`w-11 h-11 rounded-xl flex items-center justify-center font-mono text-xl font-extrabold shrink-0 ${badgeStyle}`}
                   >
@@ -229,30 +295,34 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
                 </div>
 
                 {/* Player Name */}
-                <div className="col-span-5 sm:col-span-5 flex items-center gap-3 min-w-0">
-                  {rank === 1 && <Crown className="w-6 h-6 text-brass shrink-0" />}
-                  {(rank === 2 || rank === 3) && (
-                    <Award
-                      className={`w-5 h-5 shrink-0 ${rank === 2 ? 'text-[#E2E8F0]' : 'text-[#FDBA74]'}`}
-                    />
-                  )}
+                <div className="relative col-span-5 sm:col-span-5 flex items-center gap-3 min-w-0">
+                  {rank === 1 && <Crown className="w-6 h-6 text-[#F0CA8E] shrink-0" />}
+                  {rank === 2 && <Medal className="w-5 h-5 text-[#E2E8F0] shrink-0" />}
+                  {rank === 3 && <Award className="w-5 h-5 text-[#FDBA74] shrink-0" />}
                   <span className="text-xl lg:text-2xl font-bold text-ivory truncate">
                     {player.playerName}
                   </span>
+                  {rank === 1 && (
+                    <span className="hidden md:inline-block text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-brass/20 text-brass border border-brass/40 uppercase shrink-0">
+                      TOP 1
+                    </span>
+                  )}
                 </div>
 
                 {/* Games Played */}
-                <div className="col-span-2 hidden sm:block text-center font-mono text-base text-ash">
-                  {player.gamesPlayed} 场
+                <div className="relative col-span-2 hidden sm:flex justify-center">
+                  <span className="px-3 py-1 rounded-full bg-espresso/70 border border-brass/15 font-mono text-sm text-ash">
+                    {player.gamesPlayed} 场
+                  </span>
                 </div>
 
                 {/* Note */}
-                <div className="col-span-2 hidden sm:block text-sm text-ash truncate">
+                <div className="relative col-span-2 hidden sm:block text-sm text-ash truncate">
                   {player.note ?? '—'}
                 </div>
 
                 {/* Points */}
-                <div className="col-span-5 sm:col-span-2 text-right flex items-baseline justify-end gap-1.5">
+                <div className="relative col-span-5 sm:col-span-2 text-right flex items-baseline justify-end gap-1.5">
                   <span
                     className={`text-3xl lg:text-4xl font-extrabold font-mono tabular-nums ${scoreColor}`}
                   >
@@ -267,11 +337,11 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
       </main>
 
       {/* Footer */}
-      <footer className="pt-4 border-t border-brass/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ash shrink-0">
+      <footer className="relative z-10 pt-3 border-t border-brass/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ash shrink-0">
         <span>
-          U茄德扑酒馆 · 德州扑克月度积分荣誉榜（共 {monthRankings.length} 位上榜玩家 · 超出屏幕自动滚动）
+          U茄德扑酒馆 · 德州扑克月度积分荣誉榜（超出屏幕将自动平滑滚动）
         </span>
-        <span className="font-mono">TV DISPLAY MODE · {window.location.origin}/?tv=1</span>
+        <span className="font-mono text-brass/70">TV DISPLAY · {window.location.origin}/?tv=1</span>
       </footer>
     </div>
   );

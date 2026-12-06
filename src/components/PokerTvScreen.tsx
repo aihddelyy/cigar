@@ -189,7 +189,7 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
 
       {/* Summary Bar */}
       {monthRankings.length > 0 && (
-        <div className="relative z-10 grid grid-cols-3 gap-3 py-3.5 shrink-0">
+        <div className="relative z-10 w-full max-w-5xl mx-auto grid grid-cols-3 gap-3 py-3.5 shrink-0">
           <div className="px-4 py-2.5 rounded-xl bg-cedar/70 border border-brass/15 flex items-center justify-between">
             <span className="text-xs text-ash">本月上榜玩家</span>
             <span className="font-mono text-lg font-bold text-ivory">
@@ -216,12 +216,11 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
 
       {/* Column Header */}
       {monthRankings.length > 0 && (
-        <div className="relative z-10 grid grid-cols-12 gap-4 px-6 py-2.5 text-[11px] font-semibold tracking-[0.14em] text-ash/90 uppercase border-b border-brass/15 shrink-0">
-          <div className="col-span-2 sm:col-span-1">名次</div>
-          <div className="col-span-5 sm:col-span-5">玩家姓名</div>
+        <div className="relative z-10 w-full max-w-5xl mx-auto grid grid-cols-12 gap-4 px-6 py-2.5 text-[11px] font-semibold tracking-[0.14em] text-ash/90 uppercase border-b border-brass/15 shrink-0">
+          <div className="col-span-2">名次</div>
+          <div className="col-span-6 text-center">玩家姓名</div>
           <div className="col-span-2 hidden sm:block text-center">参赛场次</div>
-          <div className="col-span-2 hidden sm:block">战绩备注</div>
-          <div className="col-span-5 sm:col-span-2 text-right">积分</div>
+          <div className="col-span-4 sm:col-span-2 text-right">积分</div>
         </div>
       )}
 
@@ -230,7 +229,7 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
         ref={listContainerRef}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
-        className="relative z-10 flex-1 overflow-y-auto py-3 space-y-2.5 pr-1"
+        className="relative z-10 w-full max-w-5xl mx-auto flex-1 overflow-y-auto py-3 space-y-2.5 pr-1"
       >
         {monthRankings.length === 0 ? (
           <div className="h-full min-h-[300px] rounded-3xl bg-cedar/50 border border-dashed border-brass/25 flex flex-col items-center justify-center text-center p-8">
@@ -286,7 +285,7 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
                 />
 
                 {/* Rank */}
-                <div className="relative col-span-2 sm:col-span-1 flex items-center">
+                <div className="relative col-span-2 flex items-center">
                   <span
                     className={`w-11 h-11 rounded-xl flex items-center justify-center font-mono text-xl font-extrabold shrink-0 ${badgeStyle}`}
                   >
@@ -294,17 +293,24 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
                   </span>
                 </div>
 
-                {/* Player Name */}
-                <div className="relative col-span-5 sm:col-span-5 flex items-center gap-3 min-w-0">
-                  {rank === 1 && <Crown className="w-6 h-6 text-[#F0CA8E] shrink-0" />}
-                  {rank === 2 && <Medal className="w-5 h-5 text-[#E2E8F0] shrink-0" />}
-                  {rank === 3 && <Award className="w-5 h-5 text-[#FDBA74] shrink-0" />}
-                  <span className="text-xl lg:text-2xl font-bold text-ivory truncate">
-                    {player.playerName}
-                  </span>
-                  {rank === 1 && (
-                    <span className="hidden md:inline-block text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-brass/20 text-brass border border-brass/40 uppercase shrink-0">
-                      TOP 1
+                {/* Player Name (Centered) */}
+                <div className="relative col-span-6 flex flex-col items-center justify-center text-center min-w-0">
+                  <div className="flex items-center justify-center gap-2.5 max-w-full">
+                    {rank === 1 && <Crown className="w-6 h-6 text-[#F0CA8E] shrink-0" />}
+                    {rank === 2 && <Medal className="w-5 h-5 text-[#E2E8F0] shrink-0" />}
+                    {rank === 3 && <Award className="w-5 h-5 text-[#FDBA74] shrink-0" />}
+                    <span className="text-xl lg:text-2xl font-bold text-ivory truncate">
+                      {player.playerName}
+                    </span>
+                    {rank === 1 && (
+                      <span className="hidden md:inline-block text-[10px] font-bold tracking-wider px-2 py-0.5 rounded bg-brass/20 text-brass border border-brass/40 uppercase shrink-0">
+                        TOP 1
+                      </span>
+                    )}
+                  </div>
+                  {player.note && (
+                    <span className="text-[11px] text-ash truncate max-w-full mt-0.5">
+                      {player.note}
                     </span>
                   )}
                 </div>
@@ -316,13 +322,8 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
                   </span>
                 </div>
 
-                {/* Note */}
-                <div className="relative col-span-2 hidden sm:block text-sm text-ash truncate">
-                  {player.note ?? '—'}
-                </div>
-
                 {/* Points */}
-                <div className="relative col-span-5 sm:col-span-2 text-right flex items-baseline justify-end gap-1.5">
+                <div className="relative col-span-4 sm:col-span-2 text-right flex items-baseline justify-end gap-1.5">
                   <span
                     className={`text-3xl lg:text-4xl font-extrabold font-mono tabular-nums ${scoreColor}`}
                   >

@@ -40,11 +40,6 @@ const MainRouter: React.FC = () => {
     setIsTvMode(true);
   };
 
-  const exitTvMode = () => {
-    window.history.pushState({}, '', '/');
-    setIsTvMode(false);
-  };
-
   if (isLoading) {
     return (
       <div className="min-h-[100dvh] bg-espresso text-ivory flex items-center justify-center">
@@ -55,7 +50,7 @@ const MainRouter: React.FC = () => {
 
   // Standalone /tv page works without login so TV browsers can stay open 24/7
   if (isTvMode) {
-    return <PokerTvScreen onExitTv={exitTvMode} />;
+    return <PokerTvScreen />;
   }
 
   if (!currentStaff) {

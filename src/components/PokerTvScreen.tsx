@@ -1,10 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Award, Crown, Flame, Medal, RefreshCw, Sparkles, Trophy } from 'lucide-react';
+import { Award, Crown, Flame, Medal, RefreshCw, Sparkles, Trophy } from 'lucide-react';
 import { useCigarStore } from '../store/CigarStore';
-
-interface PokerTvScreenProps {
-  onExitTv: () => void;
-}
 
 function getCurrentMonthStr(): string {
   const now = new Date();
@@ -19,7 +15,7 @@ function formatMonthTitle(monthStr: string): string {
   return `${y}年${Number(m)}月`;
 }
 
-export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
+export const PokerTvScreen: React.FC = () => {
   const { pokerRankings, refreshPokerRankings, storageMode } = useCigarStore();
 
   const initialMonth = useMemo(() => {
@@ -174,15 +170,6 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
             className="p-2.5 rounded-xl bg-cedar/80 hover:bg-mahogany border border-brass/20 text-brass cursor-pointer transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-          </button>
-
-          <button
-            type="button"
-            onClick={onExitTv}
-            className="px-3.5 py-2.5 rounded-xl bg-cedar/80 hover:bg-mahogany border border-brass/15 text-xs font-medium text-ash hover:text-ivory flex items-center gap-1.5 cursor-pointer transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>后台</span>
           </button>
         </div>
       </header>

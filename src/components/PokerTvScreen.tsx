@@ -9,6 +9,8 @@ interface TvThemeConfig {
   desc: string;
   rootBg: string;
   spotlight: string;
+  bgTintClass: string;
+  bgImageOpacity: string;
   accentHex: string;
   accentText: string;
   accentSoftBg: string;
@@ -20,30 +22,36 @@ interface TvThemeConfig {
   rowTop3Bg: string;
   scoreBarFrom: string;
   scoreBarTo: string;
-  showLegends: boolean;
   showTop3Podium: boolean;
-  isEmeraldFelt?: boolean;
 }
+
+const YOUTUBE_LIVE_BACKGROUNDS = [
+  '/poker/yt-bg-1.jpg',
+  '/poker/yt-bg-2.jpg',
+  '/poker/yt-bg-3.jpg',
+  '/poker/yt-bg-4.jpg',
+];
 
 const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
   gold: {
     label: '黑金奢华',
-    desc: '黑金雪茄吧 · 华人名人堂',
+    desc: '黑金雪茄吧 · 直播现场光影背景',
     rootBg: 'bg-[#120d09] text-[#f8f7f6]',
     spotlight:
-      'radial-gradient(ellipse 75% 45% at 50% 0%, rgba(201, 151, 91, 0.22) 0%, rgba(127, 29, 29, 0.08) 48%, transparent 78%)',
+      'radial-gradient(ellipse 75% 45% at 50% 0%, rgba(201, 151, 91, 0.25) 0%, rgba(127, 29, 29, 0.10) 48%, transparent 78%)',
+    bgTintClass: 'bg-gradient-to-b from-[#120d09]/75 via-[#120d09]/70 to-[#120d09]/92',
+    bgImageOpacity: 'opacity-30',
     accentHex: '#C9975B',
     accentText: 'text-[#C9975B]',
     accentSoftBg: 'bg-[#C9975B]/15 border-[#C9975B]/35',
-    cardBg: 'bg-[#18120d]/90',
+    cardBg: 'bg-[#18120d]/85 backdrop-blur-md',
     cardBorder: 'border-[#C9975B]/30',
     headerBorder: 'border-[#C9975B]/25',
-    rowTop1Bg: 'bg-gradient-to-r from-[#C9975B]/22 via-[#C9975B]/10 to-transparent',
-    rowTop2Bg: 'bg-[#f8f7f6]/[0.05]',
-    rowTop3Bg: 'bg-[#C9975B]/[0.06]',
+    rowTop1Bg: 'bg-gradient-to-r from-[#C9975B]/25 via-[#C9975B]/10 to-transparent',
+    rowTop2Bg: 'bg-[#f8f7f6]/[0.06]',
+    rowTop3Bg: 'bg-[#C9975B]/[0.07]',
     scoreBarFrom: '#C9975B',
     scoreBarTo: '#f3d19c',
-    showLegends: true,
     showTop3Podium: false,
   },
   arena: {
@@ -51,19 +59,20 @@ const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
     desc: 'WSOP 霓虹竞技 · 冠亚季军卡座',
     rootBg: 'bg-[#090b14] text-slate-50',
     spotlight:
-      'radial-gradient(ellipse 80% 50% at 50% 0%, rgba(239, 68, 68, 0.22) 0%, rgba(245, 158, 11, 0.14) 38%, rgba(15, 23, 42, 0.2) 72%, transparent 90%)',
+      'radial-gradient(ellipse 80% 50% at 50% 0%, rgba(239, 68, 68, 0.24) 0%, rgba(245, 158, 11, 0.16) 38%, rgba(15, 23, 42, 0.25) 72%, transparent 90%)',
+    bgTintClass: 'bg-gradient-to-b from-[#090b14]/72 via-[#090b14]/68 to-[#090b14]/92',
+    bgImageOpacity: 'opacity-35',
     accentHex: '#f59e0b',
     accentText: 'text-amber-400',
     accentSoftBg: 'bg-red-500/15 border-red-500/40',
-    cardBg: 'bg-[#101424]/90',
+    cardBg: 'bg-[#101424]/85 backdrop-blur-md',
     cardBorder: 'border-amber-500/30',
     headerBorder: 'border-red-500/30',
-    rowTop1Bg: 'bg-gradient-to-r from-amber-500/20 via-red-500/10 to-transparent',
-    rowTop2Bg: 'bg-slate-200/[0.05]',
+    rowTop1Bg: 'bg-gradient-to-r from-amber-500/22 via-red-500/10 to-transparent',
+    rowTop2Bg: 'bg-slate-200/[0.06]',
     rowTop3Bg: 'bg-amber-600/[0.08]',
     scoreBarFrom: '#ef4444',
     scoreBarTo: '#fbbf24',
-    showLegends: false,
     showTop3Podium: true,
   },
   emerald: {
@@ -71,40 +80,41 @@ const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
     desc: '经典祖母绿呢绒 · 镶金牌桌',
     rootBg: 'bg-[#071e15] text-[#f4f7f5]',
     spotlight:
-      'radial-gradient(ellipse 80% 55% at 50% 35%, rgba(16, 185, 129, 0.22) 0%, rgba(212, 175, 55, 0.10) 45%, transparent 80%)',
+      'radial-gradient(ellipse 80% 55% at 50% 35%, rgba(16, 185, 129, 0.24) 0%, rgba(212, 175, 55, 0.12) 45%, transparent 80%)',
+    bgTintClass: 'bg-gradient-to-b from-[#071e15]/78 via-[#071e15]/72 to-[#071e15]/94',
+    bgImageOpacity: 'opacity-28',
     accentHex: '#d4af37',
     accentText: 'text-[#e5c158]',
     accentSoftBg: 'bg-emerald-500/15 border-[#d4af37]/40',
-    cardBg: 'bg-[#0a261b]/90',
+    cardBg: 'bg-[#0a261b]/85 backdrop-blur-md',
     cardBorder: 'border-[#d4af37]/40',
     headerBorder: 'border-[#d4af37]/30',
     rowTop1Bg: 'bg-gradient-to-r from-[#d4af37]/25 via-emerald-500/10 to-transparent',
-    rowTop2Bg: 'bg-white/[0.05]',
+    rowTop2Bg: 'bg-white/[0.06]',
     rowTop3Bg: 'bg-[#d4af37]/[0.08]',
     scoreBarFrom: '#10b981',
     scoreBarTo: '#e5c158',
-    showLegends: true,
     showTop3Podium: false,
-    isEmeraldFelt: true,
   },
   cinema: {
     label: '极简巨幕',
     desc: '纯黑 OLED · 超大号远距字体',
     rootBg: 'bg-black text-white',
     spotlight:
-      'radial-gradient(ellipse 70% 35% at 50% 0%, rgba(255, 255, 255, 0.08) 0%, transparent 70%)',
+      'radial-gradient(ellipse 70% 35% at 50% 0%, rgba(255, 255, 255, 0.09) 0%, transparent 70%)',
+    bgTintClass: 'bg-gradient-to-b from-black/82 via-black/78 to-black/95',
+    bgImageOpacity: 'opacity-22',
     accentHex: '#f5c469',
     accentText: 'text-[#f5c469]',
     accentSoftBg: 'bg-white/10 border-white/20',
-    cardBg: 'bg-zinc-950/95',
+    cardBg: 'bg-zinc-950/85 backdrop-blur-md',
     cardBorder: 'border-zinc-800',
     headerBorder: 'border-zinc-800',
-    rowTop1Bg: 'bg-gradient-to-r from-[#f5c469]/18 via-white/[0.03] to-transparent',
-    rowTop2Bg: 'bg-white/[0.03]',
+    rowTop1Bg: 'bg-gradient-to-r from-[#f5c469]/20 via-white/[0.04] to-transparent',
+    rowTop2Bg: 'bg-white/[0.04]',
     rowTop3Bg: 'bg-white/[0.02]',
     scoreBarFrom: '#f5c469',
     scoreBarTo: '#ffffff',
-    showLegends: false,
     showTop3Podium: false,
   },
 };
@@ -122,183 +132,6 @@ function formatMonthTitle(monthStr: string): string {
   return `${y}年${Number(m)}月`;
 }
 
-const DavidChiuPortraitSvg: React.FC = () => (
-  <svg viewBox="0 0 80 80" className="w-full h-full bg-[#120d08]" aria-label="David Chiu 邱芳全">
-    <defs>
-      <radialGradient id="chiuGlow" cx="50%" cy="35%" r="60%">
-        <stop offset="0%" stopColor="#C9975B" stopOpacity="0.34" />
-        <stop offset="100%" stopColor="#120d08" stopOpacity="1" />
-      </radialGradient>
-    </defs>
-    <rect width="80" height="80" fill="url(#chiuGlow)" />
-    <path d="M29 31 C29 22 51 22 51 31 C49 27 31 27 29 31 Z" fill="#1e150e" stroke="#C9975B" strokeWidth="1.3" />
-    <circle cx="40" cy="39" r="10.5" fill="#231810" stroke="#C9975B" strokeWidth="1.4" />
-    <rect x="31.5" y="36" width="7" height="4.5" rx="1.5" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
-    <rect x="41.5" y="36" width="7" height="4.5" rx="1.5" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
-    <line x1="38.5" y1="38" x2="41.5" y2="38" stroke="#C9975B" strokeWidth="1.2" />
-    <path d="M18 76 C18 58 28 52 40 52 C52 52 62 58 62 76 Z" fill="#1a120c" stroke="#C9975B" strokeWidth="1.4" />
-    <path d="M35 52 L40 65 L45 52" fill="none" stroke="#C9975B" strokeWidth="1.3" />
-    <rect x="47" y="54" width="24" height="16" rx="3" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
-    <text x="59" y="65" textAnchor="middle" fill="#C9975B" fontSize="8.5" fontWeight="900">
-      A♠A<tspan fill="#ef4444">♦</tspan>
-    </text>
-  </svg>
-);
-
-const JjLiuPortraitSvg: React.FC = () => (
-  <svg viewBox="0 0 80 80" className="w-full h-full bg-[#120d08]" aria-label="JJ Liu 刘璇">
-    <defs>
-      <radialGradient id="liuGlow" cx="50%" cy="35%" r="60%">
-        <stop offset="0%" stopColor="#C9975B" stopOpacity="0.34" />
-        <stop offset="100%" stopColor="#120d08" stopOpacity="1" />
-      </radialGradient>
-    </defs>
-    <rect width="80" height="80" fill="url(#liuGlow)" />
-    <path d="M25 46 C24 23 31 18 40 18 C49 18 56 23 55 46" fill="#1e150e" stroke="#C9975B" strokeWidth="1.4" />
-    <circle cx="40" cy="38" r="10" fill="#231810" stroke="#C9975B" strokeWidth="1.3" />
-    <path d="M20 76 C20 59 29 53 40 53 C51 53 60 59 60 76 Z" fill="#1a120c" stroke="#C9975B" strokeWidth="1.4" />
-    <rect x="47" y="54" width="24" height="16" rx="3" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
-    <text x="59" y="65" textAnchor="middle" fill="#f8f7f6" fontSize="8.5" fontWeight="900">
-      Q♠Q<tspan fill="#ef4444">♥</tspan>
-    </text>
-  </svg>
-);
-
-const AaronZangPortraitSvg: React.FC = () => (
-  <svg viewBox="0 0 80 80" className="w-full h-full bg-[#120d08]" aria-label="Aaron Zang 臧书奴">
-    <defs>
-      <radialGradient id="zangGlow" cx="50%" cy="35%" r="60%">
-        <stop offset="0%" stopColor="#C9975B" stopOpacity="0.34" />
-        <stop offset="100%" stopColor="#120d08" stopOpacity="1" />
-      </radialGradient>
-    </defs>
-    <rect width="80" height="80" fill="url(#zangGlow)" />
-    <path d="M29 32 C29 20 51 20 51 32 L47 28 L33 28 Z" fill="#1e150e" stroke="#C9975B" strokeWidth="1.3" />
-    <circle cx="40" cy="39" r="10" fill="#231810" stroke="#C9975B" strokeWidth="1.4" />
-    <path d="M18 76 C18 58 28 52 40 52 C52 52 62 58 62 76 Z" fill="#1a120c" stroke="#C9975B" strokeWidth="1.4" />
-    <polygon points="40,53 36,64 40,68 44,64" fill="#C9975B" opacity="0.85" />
-    <rect x="47" y="54" width="24" height="16" rx="3" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
-    <text x="59" y="65" textAnchor="middle" fill="#C9975B" fontSize="8.5" fontWeight="900">
-      K♠K♣
-    </text>
-  </svg>
-);
-
-const PokerLegendsBanner: React.FC<{ isEmerald?: boolean }> = ({ isEmerald }) => {
-  const royalFlush = [
-    { rank: 'A', suit: '♠', rot: '-rotate-12 translate-y-1' },
-    { rank: 'K', suit: '♠', rot: '-rotate-6' },
-    { rank: 'Q', suit: '♠', rot: 'rotate-0 -translate-y-0.5' },
-    { rank: 'J', suit: '♠', rot: 'rotate-6' },
-    { rank: '10', suit: '♠', rot: 'rotate-12 translate-y-1' },
-  ];
-
-  const legends = [
-    {
-      name: '陈强尼 Johnny Chan',
-      title: '东方快车 · 10条WSOP金手链',
-      quote: '“耐心与侵略性铸就冠军”',
-      imgSrc: '/poker/chan.jpg',
-      fallback: null,
-    },
-    {
-      name: '邱芳全 David Chiu',
-      title: '华人传奇 · 5条WSOP金手链',
-      quote: '“专注牌桌上的每一次抉择”',
-      imgSrc: null as string | null,
-      fallback: <DavidChiuPortraitSvg />,
-    },
-    {
-      name: '刘璇 JJ Liu',
-      title: '华人德扑女王 · WPT传奇',
-      quote: '“无畏之心，敏锐洞察全局”',
-      imgSrc: null as string | null,
-      fallback: <JjLiuPortraitSvg />,
-    },
-    {
-      name: '臧书奴 Aaron Zang',
-      title: 'Triton 百万豪客赛冠军',
-      quote: '“敢于全下，方能问鼎巅峰”',
-      imgSrc: null as string | null,
-      fallback: <AaronZangPortraitSvg />,
-    },
-  ];
-
-  return (
-    <section
-      className={`relative max-w-6xl w-full mx-auto mb-4 rounded-2xl px-5 py-3.5 shadow-2xl overflow-hidden shrink-0 border ${
-        isEmerald
-          ? 'bg-[#092419]/90 border-[#d4af37]/35'
-          : 'bg-[#1a140f]/85 border-[#C9975B]/25'
-      }`}
-    >
-      <div className="flex items-center justify-between gap-4">
-        <div className="hidden xl:flex flex-col items-center justify-center gap-1.5 px-2 shrink-0">
-          <div className="flex -space-x-3">
-            {royalFlush.map((card) => (
-              <div
-                key={card.rank}
-                className={`w-10 h-14 rounded-lg bg-gradient-to-b from-[#251c14] to-[#120d09] border border-[#C9975B]/60 shadow-lg flex flex-col items-center justify-center ${card.rot}`}
-              >
-                <span className="text-xs font-black text-[#C9975B] leading-none">{card.rank}</span>
-                <span className="text-sm text-[#f8f7f6] leading-none mt-0.5">{card.suit}</span>
-              </div>
-            ))}
-          </div>
-          <span className="text-[10px] font-extrabold tracking-[0.22em] text-[#C9975B]/85 uppercase">
-            Royal Flush
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
-          {legends.map((legend) => (
-            <div
-              key={legend.name}
-              className={`flex items-center gap-3 p-2.5 rounded-xl border shadow-md ${
-                isEmerald
-                  ? 'bg-[#061811]/90 border-[#d4af37]/25'
-                  : 'bg-[#110c08]/90 border-[#C9975B]/20'
-              }`}
-            >
-              <div className="w-14 h-14 rounded-lg overflow-hidden border border-[#C9975B]/45 shrink-0 shadow-inner">
-                {legend.imgSrc ? (
-                  <img src={legend.imgSrc} alt={legend.name} className="w-full h-full object-cover" />
-                ) : (
-                  legend.fallback
-                )}
-              </div>
-              <div className="min-w-0">
-                <h3 className="text-sm font-black text-[#f8f7f6] truncate">{legend.name}</h3>
-                <p className="text-[11px] font-bold text-[#C9975B] truncate">{legend.title}</p>
-                <p className="text-[11px] text-[#f8f7f6]/65 italic truncate mt-0.5">{legend.quote}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="hidden xl:flex flex-col items-center justify-center gap-1.5 px-2 shrink-0">
-          <div className="flex items-end gap-2">
-            <div className="flex flex-col -space-y-2.5">
-              <div className="w-10 h-4 rounded-full bg-gradient-to-r from-[#C9975B] via-[#e5be8a] to-[#a9783f] border-2 border-[#120d09] shadow-md" />
-              <div className="w-10 h-4 rounded-full bg-[#241a12] border-2 border-[#C9975B] shadow-md" />
-              <div className="w-10 h-4 rounded-full bg-gradient-to-r from-[#C9975B] via-[#e5be8a] to-[#a9783f] border-2 border-[#120d09] shadow-md" />
-              <div className="w-10 h-4 rounded-full bg-[#7f1d1d] border-2 border-[#C9975B] shadow-md" />
-            </div>
-            <div className="flex flex-col -space-y-2.5">
-              <div className="w-10 h-4 rounded-full bg-[#241a12] border-2 border-[#C9975B] shadow-md" />
-              <div className="w-10 h-4 rounded-full bg-gradient-to-r from-[#C9975B] via-[#e5be8a] to-[#a9783f] border-2 border-[#120d09] shadow-md" />
-              <div className="w-10 h-4 rounded-full bg-[#7f1d1d] border-2 border-[#C9975B] shadow-md" />
-            </div>
-          </div>
-          <span className="text-[10px] font-extrabold tracking-[0.22em] text-[#C9975B]/85 uppercase">
-            All In · Glory
-          </span>
-        </div>
-      </div>
-    </section>
-  );
-};
-
 export const PokerTvScreen: React.FC = () => {
   const { pokerRankings, refreshPokerRankings, storageMode } = useCigarStore();
 
@@ -314,6 +147,7 @@ export const PokerTvScreen: React.FC = () => {
 
   const [selectedMonth, setSelectedMonth] = useState(initialParams.month);
   const [styleKey, setStyleKey] = useState<TvStyleKey>(initialParams.style);
+  const [bgIndex, setBgIndex] = useState(0);
   const [nowClock, setNowClock] = useState(() => new Date());
   const [lastSyncedAt, setLastSyncedAt] = useState(() => new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -332,6 +166,14 @@ export const PokerTvScreen: React.FC = () => {
   useEffect(() => {
     const timer = setInterval(() => setNowClock(new Date()), 1000);
     return () => clearInterval(timer);
+  }, []);
+
+  // Rotate YouTube poker live stream background every 12 seconds
+  useEffect(() => {
+    const bgTimer = setInterval(() => {
+      setBgIndex((prev) => (prev + 1) % YOUTUBE_LIVE_BACKGROUNDS.length);
+    }, 12000);
+    return () => clearInterval(bgTimer);
   }, []);
 
   useEffect(() => {
@@ -409,6 +251,22 @@ export const PokerTvScreen: React.FC = () => {
     <div
       className={`relative h-[100dvh] ${theme.rootBg} flex flex-col px-6 py-4 lg:px-12 lg:py-6 overflow-hidden select-none transition-colors duration-500`}
     >
+      {/* YouTube Live Poker Stream Rotating Background Photos */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {YOUTUBE_LIVE_BACKGROUNDS.map((src, idx) => (
+          <img
+            key={src}
+            src={src}
+            alt="Poker Live Stream Atmosphere"
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 scale-105 ${
+              idx === bgIndex ? theme.bgImageOpacity : 'opacity-0'
+            }`}
+          />
+        ))}
+        {/* Dark Vignette Overlay for High TV Readability */}
+        <div className={`absolute inset-0 ${theme.bgTintClass}`} />
+      </div>
+
       {/* Ambient Spotlight */}
       <div className="pointer-events-none absolute inset-0" style={{ background: theme.spotlight }} />
 
@@ -458,7 +316,7 @@ export const PokerTvScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Style Switcher (for previewing variants), Clock, Month Picker & Refresh */}
+        {/* Right: Style Switcher, Clock, Month Picker & Refresh */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-right pr-3 border-r border-white/15">
             <div className="text-3xl lg:text-5xl font-mono font-black tracking-wider text-white tabular-nums leading-none">
@@ -469,7 +327,6 @@ export const PokerTvScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Style Variant Switcher */}
           <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${theme.cardBg} ${theme.cardBorder}`}>
             <Palette className={`w-4 h-4 ml-1.5 mr-0.5 ${theme.accentText}`} />
             {(Object.keys(TV_THEMES) as TvStyleKey[]).map((key) => (
@@ -512,10 +369,7 @@ export const PokerTvScreen: React.FC = () => {
         </div>
       </header>
 
-      {/* 2A. Chinese Poker Legends Banner (for 'gold' & 'emerald') */}
-      {theme.showLegends && <PokerLegendsBanner isEmerald={theme.isEmeraldFelt} />}
-
-      {/* 2B. Top 3 Podium Cards (for 'arena'热血赛事版) */}
+      {/* Top 3 Podium Cards (for 'arena'热血赛事版) */}
       {theme.showTop3Podium && top3.length > 0 && (
         <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-4 mb-4 shrink-0">
           {top3.map((p, idx) => {
@@ -528,7 +382,7 @@ export const PokerTvScreen: React.FC = () => {
             return (
               <div
                 key={p.id}
-                className={`rounded-2xl bg-gradient-to-br ${medalColors[idx]} border p-4 flex items-center justify-between shadow-xl`}
+                className={`rounded-2xl bg-gradient-to-br ${medalColors[idx]} border backdrop-blur-md p-4 flex items-center justify-between shadow-xl`}
               >
                 <div className="min-w-0">
                   <span className="text-[11px] font-black tracking-widest uppercase text-amber-300/90">
@@ -551,7 +405,7 @@ export const PokerTvScreen: React.FC = () => {
         </section>
       )}
 
-      {/* 3. Live Stats Summary Bar */}
+      {/* Live Stats Summary Bar */}
       <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-4 mb-4 shrink-0">
         <div className={`flex items-center justify-between px-5 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
@@ -599,12 +453,12 @@ export const PokerTvScreen: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. One-Player-Per-Row 65-inch TV Leaderboard */}
+      {/* One-Player-Per-Row 65-inch TV Leaderboard */}
       <main
         className={`relative z-10 max-w-6xl w-full mx-auto flex-1 min-h-0 flex flex-col rounded-2xl border shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden ${theme.cardBg} ${theme.cardBorder}`}
       >
         <div
-          className={`grid grid-cols-12 items-center px-8 lg:px-12 py-3.5 bg-black/40 border-b text-sm lg:text-lg font-extrabold tracking-widest shrink-0 ${theme.headerBorder} ${theme.accentText}`}
+          className={`grid grid-cols-12 items-center px-8 lg:px-12 py-3.5 bg-black/45 border-b text-sm lg:text-lg font-extrabold tracking-widest shrink-0 ${theme.headerBorder} ${theme.accentText}`}
         >
           <div className="col-span-2 text-left">名次</div>
           <div className="col-span-6 text-center">玩家姓名</div>
@@ -742,7 +596,7 @@ export const PokerTvScreen: React.FC = () => {
 
         {monthRankings.length > 0 && (
           <div
-            className={`px-8 py-2 bg-black/50 border-t flex items-center justify-between text-xs lg:text-sm shrink-0 ${theme.headerBorder} ${theme.accentText}`}
+            className={`px-8 py-2 bg-black/55 border-t flex items-center justify-between text-xs lg:text-sm shrink-0 ${theme.headerBorder} ${theme.accentText}`}
           >
             <span>♠ ♥ ♣ ♦ 荣耀积分 · 每 30 秒自动同步最新战绩</span>
             <span>当前风格：{theme.label} · 共 {monthRankings.length} 位上榜玩家</span>

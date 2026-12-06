@@ -386,22 +386,27 @@ export const PokerTvScreen: React.FC = () => {
             return (
               <div
                 key={p.id}
-                className={`rounded-2xl bg-gradient-to-br ${st.card} border backdrop-blur-md p-4 flex items-center justify-between`}
+                className={`rounded-2xl bg-gradient-to-br ${st.card} border backdrop-blur-md p-4 flex flex-col justify-between`}
               >
-                <div className="min-w-0">
-                  <span className={`text-xs font-black tracking-widest uppercase ${st.labelColor}`}>
-                    {st.label}
-                  </span>
-                  <div className="text-2xl lg:text-3xl font-black text-white truncate mt-1">
-                    {p.playerName}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className={`text-xs font-black tracking-widest uppercase ${st.labelColor}`}>
+                      {st.label}
+                    </span>
+                    <div className="text-2xl lg:text-3xl font-black text-white truncate mt-1">
+                      {p.playerName}
+                    </div>
                   </div>
-                  <div className="text-xs text-white/75 mt-1">{p.gamesPlayed} 场参赛</div>
+                  <div className="text-right pl-2 shrink-0">
+                    <div className={`text-3xl lg:text-4xl font-black tabular-nums ${st.scoreColor}`}>
+                      {p.points.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-white/70">积分</div>
+                  </div>
                 </div>
-                <div className="text-right pl-3">
-                  <div className={`text-3xl lg:text-4xl font-black tabular-nums ${st.scoreColor}`}>
-                    {p.points.toLocaleString()}
-                  </div>
-                  <div className="text-[11px] text-white/70">积分</div>
+                <div className="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-sm lg:text-base">
+                  <span className="text-white/75 font-semibold">场次数量</span>
+                  <span className="font-black text-white tabular-nums">{p.gamesPlayed} 场</span>
                 </div>
               </div>
             );
@@ -486,7 +491,7 @@ export const PokerTvScreen: React.FC = () => {
                       : 'hover:bg-white/[0.03]'
                   }`}
                 >
-                  <div className="col-span-2 flex items-center gap-3">
+                  <div className="col-span-2 flex items-center">
                     {isTop1 ? (
                       <div
                         className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl text-black font-black text-2xl lg:text-3xl flex items-center justify-center shadow-lg"
@@ -509,13 +514,6 @@ export const PokerTvScreen: React.FC = () => {
                         {rank}
                       </div>
                     )}
-                    <span
-                      className={`text-xl lg:text-2xl font-black tabular-nums ${
-                        isTop1 ? theme.accentText : isTop2 ? 'text-zinc-200' : isTop3 ? 'text-amber-400' : 'text-white/50'
-                      }`}
-                    >
-                      #{rank}
-                    </span>
                   </div>
 
                   {/* Centered Player Name (No TOP 1 badge, aligned across all rows) */}

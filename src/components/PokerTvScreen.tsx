@@ -237,7 +237,6 @@ export const PokerTvScreen: React.FC = () => {
     day: '2-digit',
   });
   const syncStr = lastSyncedAt.toLocaleTimeString('zh-CN', { hour12: false });
-  const leader = monthRankings[0];
   const top3 = monthRankings.slice(0, 3);
 
   return (
@@ -411,8 +410,8 @@ export const PokerTvScreen: React.FC = () => {
       )}
 
       {/* Live Stats Summary Bar */}
-      <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-4 mb-4 shrink-0">
-        <div className={`flex items-center justify-between px-5 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+      <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-2 gap-4 mb-4 shrink-0">
+        <div className={`flex items-center justify-between px-6 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
             <p className="text-xs lg:text-sm font-semibold text-white/60">本月上榜玩家</p>
             <p className="text-2xl lg:text-4xl font-black text-white mt-0.5 tabular-nums">
@@ -424,7 +423,7 @@ export const PokerTvScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className={`flex items-center justify-between px-5 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+        <div className={`flex items-center justify-between px-6 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
             <p className="text-xs lg:text-sm font-semibold text-white/60">累计参赛人次</p>
             <p className="text-2xl lg:text-4xl font-black text-white mt-0.5 tabular-nums">
@@ -433,27 +432,6 @@ export const PokerTvScreen: React.FC = () => {
           </div>
           <div className={`w-11 h-11 rounded-xl border flex items-center justify-center ${theme.accentSoftBg}`}>
             <Flame className={`w-6 h-6 ${theme.accentText}`} />
-          </div>
-        </div>
-
-        <div className={`flex items-center justify-between px-5 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
-          <div className="min-w-0 pr-2">
-            <p className={`text-xs lg:text-sm font-bold ${theme.accentText}`}>当前榜首</p>
-            <p className="text-xl lg:text-3xl font-black text-white mt-0.5 truncate tabular-nums">
-              {leader ? (
-                <>
-                  {leader.playerName} · <span className={theme.accentText}>{leader.points.toLocaleString()}</span> 分
-                </>
-              ) : (
-                <span className="text-white/50">虚位以待</span>
-              )}
-            </p>
-          </div>
-          <div
-            className="w-11 h-11 rounded-xl flex items-center justify-center shadow-md shrink-0 text-black"
-            style={{ backgroundColor: theme.accentHex }}
-          >
-            <Crown className="w-6 h-6" />
           </div>
         </div>
       </section>

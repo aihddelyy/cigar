@@ -15,82 +15,71 @@ function formatMonthTitle(monthStr: string): string {
   return `${y}年${Number(m)}月`;
 }
 
-const BrunsonPortraitSvg: React.FC = () => (
-  <svg viewBox="0 0 80 80" className="w-full h-full bg-[#120d08]" aria-label="Doyle Brunson">
+const DavidChiuPortraitSvg: React.FC = () => (
+  <svg viewBox="0 0 80 80" className="w-full h-full bg-[#120d08]" aria-label="David Chiu 邱芳全">
     <defs>
-      <radialGradient id="brunsonGlow" cx="50%" cy="35%" r="60%">
-        <stop offset="0%" stopColor="#C9975B" stopOpacity="0.32" />
+      <radialGradient id="chiuGlow" cx="50%" cy="35%" r="60%">
+        <stop offset="0%" stopColor="#C9975B" stopOpacity="0.34" />
         <stop offset="100%" stopColor="#120d08" stopOpacity="1" />
       </radialGradient>
     </defs>
-    <rect width="80" height="80" fill="url(#brunsonGlow)" />
-    {/* Cowboy Hat */}
-    <path
-      d="M12 34 Q40 24 68 34 Q54 39 40 38 Q26 39 12 34 Z"
-      fill="#2b1e14"
-      stroke="#C9975B"
-      strokeWidth="1.6"
-    />
-    <path
-      d="M25 32 L29 17 Q40 13 51 17 L55 32 Z"
-      fill="#1e150e"
-      stroke="#C9975B"
-      strokeWidth="1.5"
-    />
-    <path d="M26 28 Q40 31 54 28" fill="none" stroke="#C9975B" strokeWidth="1.8" />
-    {/* Silhouette Shoulders & Face */}
-    <circle cx="40" cy="45" r="10" fill="#231810" stroke="#C9975B" strokeWidth="1.3" />
-    <path
-      d="M18 76 C18 60 28 55 40 55 C52 55 62 60 62 76 Z"
-      fill="#1a120c"
-      stroke="#C9975B"
-      strokeWidth="1.4"
-    />
-    {/* Iconic 10-2 Hand Badge */}
-    <rect x="49" y="54" width="22" height="16" rx="3" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
-    <text x="60" y="65" textAnchor="middle" fill="#C9975B" fontSize="8.5" fontWeight="900">
-      10♠2♠
+    <rect width="80" height="80" fill="url(#chiuGlow)" />
+    {/* Classic Gentleman Hair & Glasses */}
+    <path d="M29 31 C29 22 51 22 51 31 C49 27 31 27 29 31 Z" fill="#1e150e" stroke="#C9975B" strokeWidth="1.3" />
+    <circle cx="40" cy="39" r="10.5" fill="#231810" stroke="#C9975B" strokeWidth="1.4" />
+    <rect x="31.5" y="36" width="7" height="4.5" rx="1.5" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
+    <rect x="41.5" y="36" width="7" height="4.5" rx="1.5" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
+    <line x1="38.5" y1="38" x2="41.5" y2="38" stroke="#C9975B" strokeWidth="1.2" />
+    {/* Tailored Suit */}
+    <path d="M18 76 C18 58 28 52 40 52 C52 52 62 58 62 76 Z" fill="#1a120c" stroke="#C9975B" strokeWidth="1.4" />
+    <path d="M35 52 L40 65 L45 52" fill="none" stroke="#C9975B" strokeWidth="1.3" />
+    {/* 5x Bracelet Badge */}
+    <rect x="47" y="54" width="24" height="16" rx="3" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
+    <text x="59" y="65" textAnchor="middle" fill="#C9975B" fontSize="8.5" fontWeight="900">
+      A♠A<tspan fill="#ef4444">♦</tspan>
     </text>
   </svg>
 );
 
-const NegreanuPortraitSvg: React.FC = () => (
-  <svg viewBox="0 0 80 80" className="w-full h-full bg-[#120d08]" aria-label="Daniel Negreanu">
+const JjLiuPortraitSvg: React.FC = () => (
+  <svg viewBox="0 0 80 80" className="w-full h-full bg-[#120d08]" aria-label="JJ Liu 刘璇">
     <defs>
-      <radialGradient id="kidGlow" cx="50%" cy="35%" r="60%">
-        <stop offset="0%" stopColor="#C9975B" stopOpacity="0.32" />
+      <radialGradient id="liuGlow" cx="50%" cy="35%" r="60%">
+        <stop offset="0%" stopColor="#C9975B" stopOpacity="0.34" />
         <stop offset="100%" stopColor="#120d08" stopOpacity="1" />
       </radialGradient>
     </defs>
-    <rect width="80" height="80" fill="url(#kidGlow)" />
-    {/* Poker Cap */}
-    <path
-      d="M23 31 C23 19 31 15 40 15 C49 15 57 19 57 31 Z"
-      fill="#1e150e"
-      stroke="#C9975B"
-      strokeWidth="1.5"
-    />
-    <path
-      d="M22 30 Q42 26 65 33 Q52 36 22 32 Z"
-      fill="#2b1e14"
-      stroke="#C9975B"
-      strokeWidth="1.5"
-    />
-    <text x="40" y="26" textAnchor="middle" fill="#C9975B" fontSize="8" fontWeight="900">
-      ♠
+    <rect width="80" height="80" fill="url(#liuGlow)" />
+    {/* Elegant Hair & Crown Accent */}
+    <path d="M25 46 C24 23 31 18 40 18 C49 18 56 23 55 46" fill="#1e150e" stroke="#C9975B" strokeWidth="1.4" />
+    <circle cx="40" cy="38" r="10" fill="#231810" stroke="#C9975B" strokeWidth="1.3" />
+    <path d="M20 76 C20 59 29 53 40 53 C51 53 60 59 60 76 Z" fill="#1a120c" stroke="#C9975B" strokeWidth="1.4" />
+    {/* Queen of Poker Badge */}
+    <rect x="47" y="54" width="24" height="16" rx="3" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
+    <text x="59" y="65" textAnchor="middle" fill="#f8f7f6" fontSize="8.5" fontWeight="900">
+      Q♠Q<tspan fill="#ef4444">♥</tspan>
     </text>
-    {/* Silhouette */}
-    <circle cx="40" cy="44" r="10" fill="#231810" stroke="#C9975B" strokeWidth="1.3" />
-    <path
-      d="M18 76 C18 60 28 55 40 55 C52 55 62 60 62 76 Z"
-      fill="#1a120c"
-      stroke="#C9975B"
-      strokeWidth="1.4"
-    />
-    {/* Iconic A-K Badge */}
-    <rect x="49" y="54" width="22" height="16" rx="3" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
-    <text x="60" y="65" textAnchor="middle" fill="#f8f7f6" fontSize="8.5" fontWeight="900">
-      A♠K<tspan fill="#ef4444">♥</tspan>
+  </svg>
+);
+
+const AaronZangPortraitSvg: React.FC = () => (
+  <svg viewBox="0 0 80 80" className="w-full h-full bg-[#120d08]" aria-label="Aaron Zang 臧书奴">
+    <defs>
+      <radialGradient id="zangGlow" cx="50%" cy="35%" r="60%">
+        <stop offset="0%" stopColor="#C9975B" stopOpacity="0.34" />
+        <stop offset="100%" stopColor="#120d08" stopOpacity="1" />
+      </radialGradient>
+    </defs>
+    <rect width="80" height="80" fill="url(#zangGlow)" />
+    {/* Sharp Modern Hair & Suit */}
+    <path d="M29 32 C29 20 51 20 51 32 L47 28 L33 28 Z" fill="#1e150e" stroke="#C9975B" strokeWidth="1.3" />
+    <circle cx="40" cy="39" r="10" fill="#231810" stroke="#C9975B" strokeWidth="1.4" />
+    <path d="M18 76 C18 58 28 52 40 52 C52 52 62 58 62 76 Z" fill="#1a120c" stroke="#C9975B" strokeWidth="1.4" />
+    <polygon points="40,53 36,64 40,68 44,64" fill="#C9975B" opacity="0.85" />
+    {/* High Roller K-K Badge */}
+    <rect x="47" y="54" width="24" height="16" rx="3" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
+    <text x="59" y="65" textAnchor="middle" fill="#C9975B" fontSize="8.5" fontWeight="900">
+      K♠K♣
     </text>
   </svg>
 );
@@ -106,32 +95,32 @@ const PokerLegendsBanner: React.FC = () => {
 
   const legends = [
     {
-      name: 'Doyle Brunson',
-      title: 'Texas Dolly · 德扑教父',
-      quote: '“May the flop be with you”',
-      imgSrc: null as string | null,
-      fallback: <BrunsonPortraitSvg />,
-    },
-    {
-      name: 'Phil Ivey',
-      title: '扑克之王 · 11条金手链',
-      quote: '“Every hand is a new battle”',
-      imgSrc: '/poker/ivey.jpg',
-      fallback: null,
-    },
-    {
-      name: 'Daniel Negreanu',
-      title: 'Kid Poker · 读牌大师',
-      quote: '“Read the player, not just the cards”',
-      imgSrc: null as string | null,
-      fallback: <NegreanuPortraitSvg />,
-    },
-    {
-      name: 'Johnny Chan',
-      title: 'The Orient Express · 东方快车',
-      quote: '“Patience & aggression win titles”',
+      name: '陈强尼 Johnny Chan',
+      title: '东方快车 · 10条WSOP金手链',
+      quote: '“耐心与侵略性铸就冠军”',
       imgSrc: '/poker/chan.jpg',
       fallback: null,
+    },
+    {
+      name: '邱芳全 David Chiu',
+      title: '华人传奇 · 5条WSOP金手链',
+      quote: '“专注牌桌上的每一次抉择”',
+      imgSrc: null as string | null,
+      fallback: <DavidChiuPortraitSvg />,
+    },
+    {
+      name: '刘璇 JJ Liu',
+      title: '华人德扑女王 · WPT传奇',
+      quote: '“无畏之心，敏锐洞察全局”',
+      imgSrc: null as string | null,
+      fallback: <JjLiuPortraitSvg />,
+    },
+    {
+      name: '臧书奴 Aaron Zang',
+      title: 'Triton 百万豪客赛冠军',
+      quote: '“敢于全下，方能问鼎巅峰”',
+      imgSrc: null as string | null,
+      fallback: <AaronZangPortraitSvg />,
     },
   ];
 

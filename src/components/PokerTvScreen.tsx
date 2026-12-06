@@ -25,14 +25,10 @@ interface TvThemeConfig {
   showTop3Podium: boolean;
 }
 
-const YOUTUBE_LIVE_BACKGROUNDS = [
-  '/poker/live-tanxuan-1.jpg',
-  '/poker/live-britney-1.jpg',
-  '/poker/live-xiaoyu-1.jpg',
-  '/poker/live-tanxuan-2.jpg',
-  '/poker/live-britney-2.jpg',
-  '/poker/live-xiaoyu-2.jpg',
-];
+const YOUTUBE_LIVE_BACKGROUNDS = Array.from(
+  { length: 50 },
+  (_, idx) => `/poker/live-${String(idx + 1).padStart(2, '0')}.jpg`,
+);
 
 const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
   gold: {
@@ -40,18 +36,18 @@ const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
     desc: '黑金雪茄吧 · 直播现场光影背景',
     rootBg: 'bg-[#120d09] text-[#f8f7f6]',
     spotlight:
-      'radial-gradient(ellipse 75% 45% at 50% 0%, rgba(201, 151, 91, 0.25) 0%, rgba(127, 29, 29, 0.10) 48%, transparent 78%)',
-    bgTintClass: 'bg-gradient-to-b from-[#120d09]/75 via-[#120d09]/70 to-[#120d09]/92',
-    bgImageOpacity: 'opacity-30',
+      'radial-gradient(ellipse 75% 45% at 50% 0%, rgba(201, 151, 91, 0.20) 0%, rgba(127, 29, 29, 0.08) 48%, transparent 78%)',
+    bgTintClass: 'bg-gradient-to-b from-[#120d09]/45 via-[#120d09]/35 to-[#120d09]/65',
+    bgImageOpacity: 'opacity-80',
     accentHex: '#C9975B',
     accentText: 'text-[#C9975B]',
-    accentSoftBg: 'bg-[#C9975B]/15 border-[#C9975B]/35',
-    cardBg: 'bg-[#18120d]/85 backdrop-blur-md',
-    cardBorder: 'border-[#C9975B]/30',
-    headerBorder: 'border-[#C9975B]/25',
-    rowTop1Bg: 'bg-gradient-to-r from-[#C9975B]/25 via-[#C9975B]/10 to-transparent',
-    rowTop2Bg: 'bg-[#f8f7f6]/[0.06]',
-    rowTop3Bg: 'bg-[#C9975B]/[0.07]',
+    accentSoftBg: 'bg-[#C9975B]/20 border-[#C9975B]/45',
+    cardBg: 'bg-[#18120d]/72 backdrop-blur-md',
+    cardBorder: 'border-[#C9975B]/35',
+    headerBorder: 'border-[#C9975B]/30',
+    rowTop1Bg: 'bg-gradient-to-r from-[#C9975B]/28 via-[#C9975B]/12 to-transparent',
+    rowTop2Bg: 'bg-[#f8f7f6]/[0.07]',
+    rowTop3Bg: 'bg-[#C9975B]/[0.08]',
     scoreBarFrom: '#C9975B',
     scoreBarTo: '#f3d19c',
     showTop3Podium: false,
@@ -61,18 +57,18 @@ const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
     desc: 'WSOP 霓虹竞技 · 冠亚季军卡座',
     rootBg: 'bg-[#090b14] text-slate-50',
     spotlight:
-      'radial-gradient(ellipse 80% 50% at 50% 0%, rgba(239, 68, 68, 0.24) 0%, rgba(245, 158, 11, 0.16) 38%, rgba(15, 23, 42, 0.25) 72%, transparent 90%)',
-    bgTintClass: 'bg-gradient-to-b from-[#090b14]/72 via-[#090b14]/68 to-[#090b14]/92',
-    bgImageOpacity: 'opacity-35',
+      'radial-gradient(ellipse 80% 50% at 50% 0%, rgba(239, 68, 68, 0.20) 0%, rgba(245, 158, 11, 0.14) 38%, rgba(15, 23, 42, 0.20) 72%, transparent 90%)',
+    bgTintClass: 'bg-gradient-to-b from-[#090b14]/45 via-[#090b14]/32 to-[#090b14]/65',
+    bgImageOpacity: 'opacity-85',
     accentHex: '#f59e0b',
     accentText: 'text-amber-400',
-    accentSoftBg: 'bg-red-500/15 border-red-500/40',
-    cardBg: 'bg-[#101424]/85 backdrop-blur-md',
-    cardBorder: 'border-amber-500/30',
-    headerBorder: 'border-red-500/30',
-    rowTop1Bg: 'bg-gradient-to-r from-amber-500/22 via-red-500/10 to-transparent',
-    rowTop2Bg: 'bg-slate-200/[0.06]',
-    rowTop3Bg: 'bg-amber-600/[0.08]',
+    accentSoftBg: 'bg-red-500/20 border-red-500/45',
+    cardBg: 'bg-[#101424]/72 backdrop-blur-md',
+    cardBorder: 'border-amber-500/35',
+    headerBorder: 'border-red-500/35',
+    rowTop1Bg: 'bg-gradient-to-r from-amber-500/25 via-red-500/12 to-transparent',
+    rowTop2Bg: 'bg-slate-200/[0.07]',
+    rowTop3Bg: 'bg-amber-600/[0.09]',
     scoreBarFrom: '#ef4444',
     scoreBarTo: '#fbbf24',
     showTop3Podium: true,
@@ -82,18 +78,18 @@ const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
     desc: '经典祖母绿呢绒 · 镶金牌桌',
     rootBg: 'bg-[#071e15] text-[#f4f7f5]',
     spotlight:
-      'radial-gradient(ellipse 80% 55% at 50% 35%, rgba(16, 185, 129, 0.24) 0%, rgba(212, 175, 55, 0.12) 45%, transparent 80%)',
-    bgTintClass: 'bg-gradient-to-b from-[#071e15]/78 via-[#071e15]/72 to-[#071e15]/94',
-    bgImageOpacity: 'opacity-28',
+      'radial-gradient(ellipse 80% 55% at 50% 35%, rgba(16, 185, 129, 0.20) 0%, rgba(212, 175, 55, 0.10) 45%, transparent 80%)',
+    bgTintClass: 'bg-gradient-to-b from-[#071e15]/48 via-[#071e15]/36 to-[#071e15]/68',
+    bgImageOpacity: 'opacity-78',
     accentHex: '#d4af37',
     accentText: 'text-[#e5c158]',
-    accentSoftBg: 'bg-emerald-500/15 border-[#d4af37]/40',
-    cardBg: 'bg-[#0a261b]/85 backdrop-blur-md',
-    cardBorder: 'border-[#d4af37]/40',
-    headerBorder: 'border-[#d4af37]/30',
-    rowTop1Bg: 'bg-gradient-to-r from-[#d4af37]/25 via-emerald-500/10 to-transparent',
-    rowTop2Bg: 'bg-white/[0.06]',
-    rowTop3Bg: 'bg-[#d4af37]/[0.08]',
+    accentSoftBg: 'bg-emerald-500/20 border-[#d4af37]/45',
+    cardBg: 'bg-[#0a261b]/72 backdrop-blur-md',
+    cardBorder: 'border-[#d4af37]/45',
+    headerBorder: 'border-[#d4af37]/35',
+    rowTop1Bg: 'bg-gradient-to-r from-[#d4af37]/28 via-emerald-500/12 to-transparent',
+    rowTop2Bg: 'bg-white/[0.07]',
+    rowTop3Bg: 'bg-[#d4af37]/[0.09]',
     scoreBarFrom: '#10b981',
     scoreBarTo: '#e5c158',
     showTop3Podium: false,
@@ -103,18 +99,18 @@ const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
     desc: '纯黑 OLED · 超大号远距字体',
     rootBg: 'bg-black text-white',
     spotlight:
-      'radial-gradient(ellipse 70% 35% at 50% 0%, rgba(255, 255, 255, 0.09) 0%, transparent 70%)',
-    bgTintClass: 'bg-gradient-to-b from-black/82 via-black/78 to-black/95',
-    bgImageOpacity: 'opacity-22',
+      'radial-gradient(ellipse 70% 35% at 50% 0%, rgba(255, 255, 255, 0.08) 0%, transparent 70%)',
+    bgTintClass: 'bg-gradient-to-b from-black/55 via-black/45 to-black/72',
+    bgImageOpacity: 'opacity-65',
     accentHex: '#f5c469',
     accentText: 'text-[#f5c469]',
-    accentSoftBg: 'bg-white/10 border-white/20',
-    cardBg: 'bg-zinc-950/85 backdrop-blur-md',
-    cardBorder: 'border-zinc-800',
+    accentSoftBg: 'bg-white/12 border-white/25',
+    cardBg: 'bg-zinc-950/72 backdrop-blur-md',
+    cardBorder: 'border-zinc-700/80',
     headerBorder: 'border-zinc-800',
-    rowTop1Bg: 'bg-gradient-to-r from-[#f5c469]/20 via-white/[0.04] to-transparent',
-    rowTop2Bg: 'bg-white/[0.04]',
-    rowTop3Bg: 'bg-white/[0.02]',
+    rowTop1Bg: 'bg-gradient-to-r from-[#f5c469]/22 via-white/[0.05] to-transparent',
+    rowTop2Bg: 'bg-white/[0.05]',
+    rowTop3Bg: 'bg-white/[0.03]',
     scoreBarFrom: '#f5c469',
     scoreBarTo: '#ffffff',
     showTop3Podium: false,
@@ -170,11 +166,11 @@ export const PokerTvScreen: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  // Rotate YouTube poker live stream background every 12 seconds
+  // Rotate 50 HD YouTube poker live stream background photos every 8 seconds
   useEffect(() => {
     const bgTimer = setInterval(() => {
       setBgIndex((prev) => (prev + 1) % YOUTUBE_LIVE_BACKGROUNDS.length);
-    }, 12000);
+    }, 8000);
     return () => clearInterval(bgTimer);
   }, []);
 
@@ -253,19 +249,19 @@ export const PokerTvScreen: React.FC = () => {
     <div
       className={`relative h-[100dvh] ${theme.rootBg} flex flex-col px-6 py-4 lg:px-12 lg:py-6 overflow-hidden select-none transition-colors duration-500`}
     >
-      {/* YouTube Live Poker Stream Rotating Background Photos */}
+      {/* YouTube Live Poker Stream Rotating Background Photos (Active + Next Preload) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {YOUTUBE_LIVE_BACKGROUNDS.map((src, idx) => (
+        {[bgIndex, (bgIndex + 1) % YOUTUBE_LIVE_BACKGROUNDS.length].map((idx) => (
           <img
-            key={src}
-            src={src}
+            key={YOUTUBE_LIVE_BACKGROUNDS[idx]}
+            src={YOUTUBE_LIVE_BACKGROUNDS[idx]}
             alt="Poker Live Stream Atmosphere"
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 scale-105 ${
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
               idx === bgIndex ? theme.bgImageOpacity : 'opacity-0'
             }`}
           />
         ))}
-        {/* Dark Vignette Overlay for High TV Readability */}
+        {/* Subtle Vignette Overlay for High TV Readability */}
         <div className={`absolute inset-0 ${theme.bgTintClass}`} />
       </div>
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Award, Crown, Flame, RefreshCw, Trophy } from 'lucide-react';
 import { useCigarStore } from '../store/CigarStore';
 
@@ -32,6 +32,9 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
   const [nowClock, setNowClock] = useState(() => new Date());
   const [lastSyncedAt, setLastSyncedAt] = useState(() => new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const listContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Live clock every second
   useEffect(() => {
@@ -48,6 +51,43 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
     return () => clearInterval(poll);
   }, [refreshPokerRankings]);
 
+  const monthRankings = useMemo(() => {
+    return (pokerRankings ?? [])
+      .filter((r) => r.month === selectedMonth)
+      .sort((a, b) => b.points - a.points || a.updatedAt.localeCompare(b.updatedAt));
+  }, [pokerRankings, selectedMonth]);
+
+  // Smooth auto-scroll when the list overflows the TV viewport
+  useEffect(() => {
+    const el = listContainerRef.current;
+    if (!el || monthRankings.length === 0) return;
+
+    let pauseUntil = Date.now() + 2000;
+    let direction: 'down' | 'reset_wait' = 'down';
+
+    const timer = setInterval(() => {
+      if (isPaused) return;
+      if (el.scrollHeight <= el.clientHeight + 4) return;
+      if (Date.now() < pauseUntil) return;
+
+      if (direction === 'down') {
+        const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
+        if (atBottom) {
+          direction = 'reset_wait';
+          pauseUntil = Date.now() + 2500;
+        } else {
+          el.scrollTop += 1;
+        }
+      } else {
+        el.scrollTop = 0;
+        direction = 'down';
+        pauseUntil = Date.now() + 2500;
+      }
+    }, 35);
+
+    return () => clearInterval(timer);
+  }, [monthRankings, isPaused]);
+
   const handleManualRefresh = async () => {
     setIsRefreshing(true);
     await refreshPokerRankings();
@@ -55,22 +95,13 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
     setIsRefreshing(false);
   };
 
-  const monthRankings = useMemo(() => {
-    return (pokerRankings ?? [])
-      .filter((r) => r.month === selectedMonth)
-      .sort((a, b) => b.points - a.points || a.updatedAt.localeCompare(b.updatedAt));
-  }, [pokerRankings, selectedMonth]);
-
-  const top3 = monthRankings.slice(0, 3);
-  const rest = monthRankings.slice(3);
-
   const clockStr = nowClock.toLocaleTimeString('zh-CN', { hour12: false });
   const syncStr = lastSyncedAt.toLocaleTimeString('zh-CN', { hour12: false });
 
   return (
-    <div className="min-h-[100dvh] bg-[#0B0908] text-ivory flex flex-col justify-between p-6 lg:p-10 select-none">
+    <div className="h-[100dvh] bg-[#0B0908] text-ivory flex flex-col p-6 lg:p-8 overflow-hidden select-none">
       {/* Top TV Header */}
-      <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-brass/25">
+      <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-brass/25 shrink-0">
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-2xl bg-brass/15 border border-brass/40 flex items-center justify-center text-brass shrink-0">
             <Trophy className="w-8 h-8" />
@@ -125,10 +156,26 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
         </div>
       </header>
 
-      {/* Main Leaderboard Content */}
-      <main className="flex-1 py-8 space-y-8">
+      {/* Column Header */}
+      {monthRankings.length > 0 && (
+        <div className="grid grid-cols-12 gap-4 px-6 py-3 text-xs font-semibold tracking-wider text-ash uppercase border-b border-brass/15 shrink-0">
+          <div className="col-span-2 sm:col-span-1">名次</div>
+          <div className="col-span-5 sm:col-span-5">玩家姓名</div>
+          <div className="col-span-2 hidden sm:block text-center">参赛场次</div>
+          <div className="col-span-2 hidden sm:block">备注</div>
+          <div className="col-span-5 sm:col-span-2 text-right">积分</div>
+        </div>
+      )}
+
+      {/* Single-Row-Per-Player Scrollable Leaderboard */}
+      <main
+        ref={listContainerRef}
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        className="flex-1 overflow-y-auto py-4 space-y-2.5 pr-1"
+      >
         {monthRankings.length === 0 ? (
-          <div className="h-96 rounded-3xl bg-cedar/60 border border-dashed border-brass/25 flex flex-col items-center justify-center text-center p-8">
+          <div className="h-full min-h-[300px] rounded-3xl bg-cedar/60 border border-dashed border-brass/25 flex flex-col items-center justify-center text-center p-8">
             <Trophy className="w-16 h-16 text-brass/40 mb-4" />
             <div className="text-2xl font-semibold text-ivory">
               {formatMonthTitle(selectedMonth)} 暂未录入玩家积分
@@ -138,119 +185,92 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
             </p>
           </div>
         ) : (
-          <>
-            {/* Top 3 Podium Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {top3.map((player, idx) => {
-                const rank = idx + 1;
-                const styles =
-                  rank === 1
-                    ? {
-                        card: 'bg-gradient-to-br from-[#2B2012] via-[#1B1613] to-[#15110E] border-brass shadow-[0_0_40px_rgba(201,151,91,0.16)]',
-                        badge: 'bg-brass text-espresso',
-                        label: '冠军 · NO.1',
-                        score: 'text-brass',
-                      }
-                    : rank === 2
-                      ? {
-                          card: 'bg-gradient-to-br from-[#222428] via-[#1B1613] to-[#15110E] border-[#CBD5E1]/45',
-                          badge: 'bg-[#E2E8F0] text-[#0F172A]',
-                          label: '亚军 · NO.2',
-                          score: 'text-[#E2E8F0]',
-                        }
-                      : {
-                          card: 'bg-gradient-to-br from-[#261B16] via-[#1B1613] to-[#15110E] border-[#D97746]/45',
-                          badge: 'bg-[#D97746] text-espresso',
-                          label: '季军 · NO.3',
-                          score: 'text-[#FDBA74]',
-                        };
+          monthRankings.map((player, idx) => {
+            const rank = idx + 1;
+            const rowStyle =
+              rank === 1
+                ? 'bg-gradient-to-r from-[#2E2212] via-[#1B1613] to-[#15110E] border-brass/70 shadow-[0_0_24px_rgba(201,151,91,0.12)]'
+                : rank === 2
+                  ? 'bg-gradient-to-r from-[#22252A] via-[#1B1613] to-[#15110E] border-[#CBD5E1]/40'
+                  : rank === 3
+                    ? 'bg-gradient-to-r from-[#281C16] via-[#1B1613] to-[#15110E] border-[#D97746]/45'
+                    : 'bg-cedar border-brass/15';
 
-                return (
-                  <div
-                    key={player.id}
-                    className={`rounded-2xl border-2 p-6 lg:p-7 flex flex-col justify-between gap-4 ${styles.card}`}
+            const badgeStyle =
+              rank === 1
+                ? 'bg-brass text-espresso'
+                : rank === 2
+                  ? 'bg-[#E2E8F0] text-[#0F172A]'
+                  : rank === 3
+                    ? 'bg-[#D97746] text-espresso'
+                    : 'bg-mahogany text-brass border border-brass/25';
+
+            const scoreColor =
+              rank === 1
+                ? 'text-brass'
+                : rank === 2
+                  ? 'text-[#E2E8F0]'
+                  : rank === 3
+                    ? 'text-[#FDBA74]'
+                    : 'text-ivory';
+
+            return (
+              <div
+                key={player.id}
+                className={`grid grid-cols-12 items-center gap-4 px-6 py-4 rounded-2xl border ${rowStyle}`}
+              >
+                {/* Rank */}
+                <div className="col-span-2 sm:col-span-1 flex items-center gap-2">
+                  <span
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center font-mono text-xl font-extrabold shrink-0 ${badgeStyle}`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-bold tracking-wider ${styles.badge}`}
-                      >
-                        {styles.label}
-                      </span>
-                      {rank === 1 ? (
-                        <Crown className="w-7 h-7 text-brass" />
-                      ) : (
-                        <Award className="w-6 h-6 text-ash" />
-                      )}
-                    </div>
+                    {rank}
+                  </span>
+                </div>
 
-                    <div>
-                      <div className="text-2xl lg:text-3xl font-bold text-ivory truncate">
-                        {player.playerName}
-                      </div>
-                      {player.note && (
-                        <div className="text-xs text-ash mt-1 truncate">{player.note}</div>
-                      )}
-                    </div>
+                {/* Player Name */}
+                <div className="col-span-5 sm:col-span-5 flex items-center gap-3 min-w-0">
+                  {rank === 1 && <Crown className="w-6 h-6 text-brass shrink-0" />}
+                  {(rank === 2 || rank === 3) && (
+                    <Award
+                      className={`w-5 h-5 shrink-0 ${rank === 2 ? 'text-[#E2E8F0]' : 'text-[#FDBA74]'}`}
+                    />
+                  )}
+                  <span className="text-xl lg:text-2xl font-bold text-ivory truncate">
+                    {player.playerName}
+                  </span>
+                </div>
 
-                    <div className="pt-4 border-t border-brass/15 flex items-baseline justify-between">
-                      <span className="text-xs text-ash font-mono">
-                        参赛 {player.gamesPlayed} 场
-                      </span>
-                      <div className="flex items-baseline gap-1.5">
-                        <span
-                          className={`text-4xl lg:text-5xl font-extrabold font-mono tabular-nums ${styles.score}`}
-                        >
-                          {player.points}
-                        </span>
-                        <span className="text-sm text-ash">分</span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                {/* Games Played */}
+                <div className="col-span-2 hidden sm:block text-center font-mono text-base text-ash">
+                  {player.gamesPlayed} 场
+                </div>
 
-            {/* Ranks 4+ */}
-            {rest.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                {rest.map((player, idx) => {
-                  const rank = idx + 4;
-                  return (
-                    <div
-                      key={player.id}
-                      className="px-5 py-4 rounded-xl bg-cedar border border-brass/20 flex items-center justify-between gap-4"
-                    >
-                      <div className="flex items-center gap-4 min-w-0">
-                        <span className="w-10 h-10 rounded-lg bg-mahogany border border-brass/20 flex items-center justify-center font-mono text-lg font-bold text-brass shrink-0">
-                          {rank}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="text-xl font-semibold text-ivory truncate">
-                            {player.playerName}
-                          </div>
-                          <div className="text-xs text-ash font-mono">
-                            参赛 {player.gamesPlayed} 场{player.note ? ` · ${player.note}` : ''}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-baseline gap-1 shrink-0">
-                        <span className="text-2xl lg:text-3xl font-bold font-mono tabular-nums text-ivory">
-                          {player.points}
-                        </span>
-                        <span className="text-xs text-ash">分</span>
-                      </div>
-                    </div>
-                  );
-                })}
+                {/* Note */}
+                <div className="col-span-2 hidden sm:block text-sm text-ash truncate">
+                  {player.note ?? '—'}
+                </div>
+
+                {/* Points */}
+                <div className="col-span-5 sm:col-span-2 text-right flex items-baseline justify-end gap-1.5">
+                  <span
+                    className={`text-3xl lg:text-4xl font-extrabold font-mono tabular-nums ${scoreColor}`}
+                  >
+                    {player.points}
+                  </span>
+                  <span className="text-sm text-ash">分</span>
+                </div>
               </div>
-            )}
-          </>
+            );
+          })
         )}
       </main>
 
       {/* Footer */}
-      <footer className="pt-4 border-t border-brass/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ash">
-        <span>U茄德扑酒馆 · 德州扑克月度积分荣誉榜（共 {monthRankings.length} 位上榜玩家）</span>
+      <footer className="pt-4 border-t border-brass/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ash shrink-0">
+        <span>
+          U茄德扑酒馆 · 德州扑克月度积分荣誉榜（共 {monthRankings.length} 位上榜玩家 · 超出屏幕自动滚动）
+        </span>
         <span className="font-mono">TV DISPLAY MODE · {window.location.origin}/?tv=1</span>
       </footer>
     </div>

@@ -342,7 +342,7 @@ export const PokerTvScreen: React.FC<PokerTvScreenProps> = ({ onExitTv }) => {
         <span>
           U茄德扑酒馆 · 德州扑克月度积分荣誉榜（超出屏幕将自动平滑滚动）
         </span>
-        <span className="font-mono text-brass/70">TV DISPLAY · {window.location.origin}/?tv=1</span>
+        <span className="font-mono text-brass/70">TV DISPLAY · {window.location.origin}/tv</span>
       </footer>
     </div>
   );

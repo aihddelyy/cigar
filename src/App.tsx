@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { InventoryWorkspace } from './components/InventoryWorkspace';
 import { LayoutShell } from './components/LayoutShell';
 import { LoginScreen } from './components/LoginScreen';
@@ -12,8 +12,10 @@ import { StockInWorkspace } from './components/StockInWorkspace';
 import { CigarStoreProvider, useCigarStore } from './store/CigarStore';
 import { NavTab } from './types';
 
-function checkInitialTvMode(): boolean {
+function checkIsTvRoute(): boolean {
   try {
+    const path = window.location.pathname.replace(/\/+$/, '');
+    if (path === '/tv') return true;
     return new URLSearchParams(window.location.search).get('tv') === '1';
   } catch {
     return false;
@@ -23,21 +25,23 @@ function checkInitialTvMode(): boolean {
 const MainRouter: React.FC = () => {
   const { currentStaff, isLoading } = useCigarStore();
   const [activeTab, setActiveTab] = useState<NavTab>('pos');
-  const [isTvMode, setIsTvMode] = useState<boolean>(checkInitialTvMode);
+  const [isTvMode, setIsTvMode] = useState<boolean>(checkIsTvRoute);
+
+  useEffect(() => {
+    const handlePop = () => setIsTvMode(checkIsTvRoute());
+    window.addEventListener('popstate', handlePop);
+    return () => window.removeEventListener('popstate', handlePop);
+  }, []);
 
   const enterTvMode = (month: string) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set('tv', '1');
-    url.searchParams.set('month', month);
-    window.history.replaceState({}, '', url.toString());
+    const url = new URL(window.location.origin + '/tv');
+    if (month) url.searchParams.set('month', month);
+    window.history.pushState({}, '', url.toString());
     setIsTvMode(true);
   };
 
   const exitTvMode = () => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('tv');
-    url.searchParams.delete('month');
-    window.history.replaceState({}, '', url.toString());
+    window.history.pushState({}, '', '/');
     setIsTvMode(false);
   };
 
@@ -49,7 +53,7 @@ const MainRouter: React.FC = () => {
     );
   }
 
-  // TV Leaderboard mode works without login so TV browsers can stay open 24/7
+  // Standalone /tv page works without login so TV browsers can stay open 24/7
   if (isTvMode) {
     return <PokerTvScreen onExitTv={exitTvMode} />;
   }

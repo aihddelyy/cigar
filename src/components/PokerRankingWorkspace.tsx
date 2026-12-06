@@ -61,7 +61,7 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
     return Array.from(names);
   }, [members, pokerRankings]);
 
-  const tvUrl = `${window.location.origin}/?tv=1&month=${selectedMonth}`;
+  const tvUrl = `${window.location.origin}/tv`;
 
   const handleCopyTvUrl = async () => {
     try {

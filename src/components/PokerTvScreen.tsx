@@ -359,35 +359,50 @@ export const PokerTvScreen: React.FC = () => {
         </div>
       </header>
 
-      {/* Top 3 Podium Cards (Unified across all themes) */}
+      {/* Top 3 Podium Cards (Gold / Silver / Bronze across all themes) */}
       {top3.length > 0 && (
         <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-4 mb-4 shrink-0">
           {top3.map((p, idx) => {
-            const medalColors = [
-              'from-amber-400/25 via-red-500/10 to-transparent border-amber-400/60',
-              'from-slate-300/20 via-slate-500/5 to-transparent border-slate-300/45',
-              'from-orange-500/20 via-amber-800/10 to-transparent border-orange-400/45',
+            const podiumStyles = [
+              {
+                card: 'from-[#facc15]/32 via-[#eab308]/16 to-[#422006]/75 border-[#facc15]/80 shadow-[0_0_24px_rgba(250,204,21,0.22)]',
+                labelColor: 'text-[#fde047]',
+                scoreColor: 'text-[#fde047]',
+                label: '🥇 CHAMPION · 榜首',
+              },
+              {
+                card: 'from-[#e2e8f0]/30 via-[#94a3b8]/16 to-[#1e293b]/80 border-[#e2e8f0]/75 shadow-[0_0_20px_rgba(226,232,240,0.16)]',
+                labelColor: 'text-[#f1f5f9]',
+                scoreColor: 'text-[#e2e8f0]',
+                label: '🥈 RUNNER-UP · 亚军',
+              },
+              {
+                card: 'from-[#d97706]/32 via-[#b45309]/18 to-[#451a03]/80 border-[#ea580c]/75 shadow-[0_0_20px_rgba(217,119,6,0.18)]',
+                labelColor: 'text-[#fdba74]',
+                scoreColor: 'text-[#fb923c]',
+                label: '🥉 3RD PLACE · 季军',
+              },
             ];
-            const labels = ['CHAMPION · 榜首', 'RUNNER-UP · 亚军', '3RD PLACE · 季军'];
+            const st = podiumStyles[idx];
             return (
               <div
                 key={p.id}
-                className={`rounded-2xl bg-gradient-to-br ${medalColors[idx]} border backdrop-blur-md p-4 flex items-center justify-between shadow-xl`}
+                className={`rounded-2xl bg-gradient-to-br ${st.card} border backdrop-blur-md p-4 flex items-center justify-between`}
               >
                 <div className="min-w-0">
-                  <span className="text-[11px] font-black tracking-widest uppercase text-amber-300/90">
-                    {labels[idx]}
+                  <span className={`text-xs font-black tracking-widest uppercase ${st.labelColor}`}>
+                    {st.label}
                   </span>
                   <div className="text-2xl lg:text-3xl font-black text-white truncate mt-1">
                     {p.playerName}
                   </div>
-                  <div className="text-xs text-white/65 mt-1">{p.gamesPlayed} 场参赛</div>
+                  <div className="text-xs text-white/75 mt-1">{p.gamesPlayed} 场参赛</div>
                 </div>
                 <div className="text-right pl-3">
-                  <div className="text-3xl lg:text-4xl font-black text-amber-400 tabular-nums">
+                  <div className={`text-3xl lg:text-4xl font-black tabular-nums ${st.scoreColor}`}>
                     {p.points.toLocaleString()}
                   </div>
-                  <div className="text-[11px] text-white/60">积分</div>
+                  <div className="text-[11px] text-white/70">积分</div>
                 </div>
               </div>
             );

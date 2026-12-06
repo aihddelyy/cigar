@@ -32,7 +32,7 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
 
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthStr());
   const [playerName, setPlayerName] = useState('');
-  const [pointsInput, setPointsInput] = useState<string>('10');
+  const [pointsInput, setPointsInput] = useState<string>('3');
   const [entryMode, setEntryMode] = useState<'add' | 'set'>('add');
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -248,6 +248,42 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
               >
                 直接设为总分
               </button>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs text-ash">单场赛事名次快捷选择</label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { rankLabel: '🥇 第一名', pts: '3', noteText: '单场第一名' },
+                { rankLabel: '🥈 第二名', pts: '2', noteText: '单场第二名' },
+                { rankLabel: '🥉 第三名', pts: '1', noteText: '单场第三名' },
+              ].map((preset) => {
+                const isSelected = entryMode === 'add' && pointsInput === preset.pts;
+                return (
+                  <button
+                    key={preset.pts}
+                    type="button"
+                    onClick={() => {
+                      setEntryMode('add');
+                      setPointsInput(preset.pts);
+                      if (!note.trim() || note.startsWith('单场第')) {
+                        setNote(preset.noteText);
+                      }
+                    }}
+                    className={`py-2 px-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-brass text-espresso border-brass shadow-sm'
+                        : 'bg-mahogany text-ivory/85 border-brass/20 hover:border-brass/50'
+                    }`}
+                  >
+                    <div>{preset.rankLabel}</div>
+                    <div className={`text-[11px] font-mono mt-0.5 ${isSelected ? 'text-espresso/80' : 'text-brass'}`}>
+                      +{preset.pts} 分
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

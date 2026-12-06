@@ -283,17 +283,12 @@ export const PokerTvScreen: React.FC = () => {
                 {/* Player Name (Centered) */}
                 <div className="relative col-span-6 flex flex-col items-center justify-center text-center min-w-0">
                   <div className="flex items-center justify-center gap-3 max-w-full">
-                    {rank === 1 && <Crown className="w-7 h-7 lg:w-8 lg:h-8 text-[#F0CA8E] shrink-0" />}
+                    {rank === 1 && <Crown className="w-6 h-6 lg:w-7 lg:h-7 text-[#F0CA8E] shrink-0" />}
                     {rank === 2 && <Medal className="w-6 h-6 lg:w-7 lg:h-7 text-[#E2E8F0] shrink-0" />}
                     {rank === 3 && <Award className="w-6 h-6 lg:w-7 lg:h-7 text-[#FDBA74] shrink-0" />}
                     <span className="text-2xl lg:text-4xl font-extrabold text-ivory truncate">
                       {player.playerName}
                     </span>
-                    {rank === 1 && (
-                      <span className="hidden md:inline-block text-xs font-bold tracking-wider px-2.5 py-1 rounded bg-brass/20 text-brass border border-brass/40 uppercase shrink-0">
-                        TOP 1
-                      </span>
-                    )}
                   </div>
                   {player.note && (
                     <span className="text-xs lg:text-sm text-ash truncate max-w-full mt-1">

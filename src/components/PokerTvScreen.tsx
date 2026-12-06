@@ -280,49 +280,46 @@ export const PokerTvScreen: React.FC = () => {
         </>
       )}
 
-      {/* 1. Championship Header */}
+      {/* 1. Centered Championship Header */}
       <header
-        className={`relative z-10 max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-4 pb-4 mb-4 border-b ${theme.headerBorder} shrink-0`}
+        className={`relative z-10 max-w-6xl w-full mx-auto flex flex-col items-center text-center gap-3 pb-4 mb-4 border-b ${theme.headerBorder} shrink-0`}
       >
-        <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <div
-            className={`relative w-16 h-16 rounded-2xl border flex items-center justify-center shadow-lg ${theme.accentSoftBg}`}
+            className={`relative w-11 h-11 rounded-xl border flex items-center justify-center shadow-lg ${theme.accentSoftBg}`}
           >
-            <Trophy className={`w-9 h-9 ${theme.accentText}`} />
+            <Trophy className={`w-6 h-6 ${theme.accentText}`} />
             <span
-              className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full animate-ping opacity-75"
+              className="absolute -top-1 -right-1 w-3 h-3 rounded-full animate-ping opacity-75"
               style={{ backgroundColor: theme.accentHex }}
             />
             <span
-              className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full"
+              className="absolute -top-1 -right-1 w-3 h-3 rounded-full"
               style={{ backgroundColor: theme.accentHex }}
             />
           </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className={`text-sm lg:text-base font-extrabold tracking-[0.2em] uppercase ${theme.accentText}`}>
-                U茄德扑酒馆 · TEXAS HOLD&apos;EM CHAMPIONSHIP
-              </span>
-              <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold ${theme.accentSoftBg}`}>
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                {storageMode === 'd1' ? '云端实时同步 · 30s 自动刷新' : '本地演示模式'}
-              </span>
-            </div>
-            <h1 className="text-3xl lg:text-5xl font-black tracking-tight mt-1 text-white">
-              {formatMonthTitle(selectedMonth)} 德州扑克积分荣誉榜
-            </h1>
-          </div>
+          <span className={`text-base lg:text-xl font-extrabold tracking-[0.22em] uppercase ${theme.accentText}`}>
+            U茄德扑酒馆 · TEXAS HOLD&apos;EM CHAMPIONSHIP
+          </span>
+          <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs lg:text-sm font-bold ${theme.accentSoftBg}`}>
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            {storageMode === 'd1' ? '云端实时同步 · 30s 自动刷新' : '本地演示模式'}
+          </span>
         </div>
 
-        {/* Right: Style Switcher, Clock, Month Picker & Refresh */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="text-right pr-3 border-r border-white/15">
-            <div className="text-3xl lg:text-5xl font-mono font-black tracking-wider text-white tabular-nums leading-none">
+        <h1 className="text-4xl lg:text-6xl xl:text-7xl font-black tracking-wide text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] leading-tight">
+          {formatMonthTitle(selectedMonth)} 德州扑克积分荣誉榜
+        </h1>
+
+        {/* Centered Controls & Live Clock Bar */}
+        <div className="flex flex-wrap items-center justify-center gap-4 mt-1">
+          <div className={`inline-flex items-center gap-3 px-4 py-2 rounded-xl border ${theme.cardBg} ${theme.cardBorder}`}>
+            <span className="text-2xl lg:text-3xl font-mono font-black tracking-wider text-white tabular-nums leading-none">
               {clockStr}
-            </div>
-            <div className="text-xs lg:text-sm text-white/60 mt-1 font-mono tabular-nums">
+            </span>
+            <span className="text-xs lg:text-sm text-white/65 font-mono tabular-nums border-l border-white/15 pl-3">
               {dateStr} · 同步 {syncStr}
-            </div>
+            </span>
           </div>
 
           <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${theme.cardBg} ${theme.cardBorder}`}>
@@ -333,7 +330,7 @@ export const PokerTvScreen: React.FC = () => {
                 type="button"
                 onClick={() => handleStyleChange(key)}
                 title={TV_THEMES[key].desc}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
                   styleKey === key
                     ? 'text-black shadow-sm'
                     : 'text-white/70 hover:text-white hover:bg-white/10'
@@ -345,7 +342,7 @@ export const PokerTvScreen: React.FC = () => {
             ))}
           </div>
 
-          <label className={`inline-flex items-center gap-2 border rounded-xl px-3 py-2 text-sm font-semibold ${theme.cardBg} ${theme.cardBorder}`}>
+          <label className={`inline-flex items-center gap-2 border rounded-xl px-3.5 py-2 text-sm lg:text-base font-semibold ${theme.cardBg} ${theme.cardBorder}`}>
             <Calendar className={`w-4 h-4 ${theme.accentText}`} />
             <input
               type="month"
@@ -358,7 +355,7 @@ export const PokerTvScreen: React.FC = () => {
           <button
             type="button"
             onClick={handleManualRefresh}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-black font-extrabold text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-black font-extrabold text-sm lg:text-base shadow-lg transition-all active:scale-95 cursor-pointer"
             style={{ backgroundColor: theme.accentHex }}
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />

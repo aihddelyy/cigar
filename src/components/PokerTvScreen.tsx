@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Award, Crown, Flame, Medal, RefreshCw, Sparkles, Trophy } from 'lucide-react';
+import { Award, Calendar, Crown, Flame, Medal, RefreshCw, Sparkles, Trophy, Users } from 'lucide-react';
 import { useCigarStore } from '../store/CigarStore';
 
 function getCurrentMonthStr(): string {
@@ -14,6 +14,198 @@ function formatMonthTitle(monthStr: string): string {
   if (!y || !m) return monthStr;
   return `${y}年${Number(m)}月`;
 }
+
+const BrunsonPortraitSvg: React.FC = () => (
+  <svg viewBox="0 0 80 80" className="w-full h-full bg-[#120d08]" aria-label="Doyle Brunson">
+    <defs>
+      <radialGradient id="brunsonGlow" cx="50%" cy="35%" r="60%">
+        <stop offset="0%" stopColor="#C9975B" stopOpacity="0.32" />
+        <stop offset="100%" stopColor="#120d08" stopOpacity="1" />
+      </radialGradient>
+    </defs>
+    <rect width="80" height="80" fill="url(#brunsonGlow)" />
+    {/* Cowboy Hat */}
+    <path
+      d="M12 34 Q40 24 68 34 Q54 39 40 38 Q26 39 12 34 Z"
+      fill="#2b1e14"
+      stroke="#C9975B"
+      strokeWidth="1.6"
+    />
+    <path
+      d="M25 32 L29 17 Q40 13 51 17 L55 32 Z"
+      fill="#1e150e"
+      stroke="#C9975B"
+      strokeWidth="1.5"
+    />
+    <path d="M26 28 Q40 31 54 28" fill="none" stroke="#C9975B" strokeWidth="1.8" />
+    {/* Silhouette Shoulders & Face */}
+    <circle cx="40" cy="45" r="10" fill="#231810" stroke="#C9975B" strokeWidth="1.3" />
+    <path
+      d="M18 76 C18 60 28 55 40 55 C52 55 62 60 62 76 Z"
+      fill="#1a120c"
+      stroke="#C9975B"
+      strokeWidth="1.4"
+    />
+    {/* Iconic 10-2 Hand Badge */}
+    <rect x="49" y="54" width="22" height="16" rx="3" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
+    <text x="60" y="65" textAnchor="middle" fill="#C9975B" fontSize="8.5" fontWeight="900">
+      10♠2♠
+    </text>
+  </svg>
+);
+
+const NegreanuPortraitSvg: React.FC = () => (
+  <svg viewBox="0 0 80 80" className="w-full h-full bg-[#120d08]" aria-label="Daniel Negreanu">
+    <defs>
+      <radialGradient id="kidGlow" cx="50%" cy="35%" r="60%">
+        <stop offset="0%" stopColor="#C9975B" stopOpacity="0.32" />
+        <stop offset="100%" stopColor="#120d08" stopOpacity="1" />
+      </radialGradient>
+    </defs>
+    <rect width="80" height="80" fill="url(#kidGlow)" />
+    {/* Poker Cap */}
+    <path
+      d="M23 31 C23 19 31 15 40 15 C49 15 57 19 57 31 Z"
+      fill="#1e150e"
+      stroke="#C9975B"
+      strokeWidth="1.5"
+    />
+    <path
+      d="M22 30 Q42 26 65 33 Q52 36 22 32 Z"
+      fill="#2b1e14"
+      stroke="#C9975B"
+      strokeWidth="1.5"
+    />
+    <text x="40" y="26" textAnchor="middle" fill="#C9975B" fontSize="8" fontWeight="900">
+      ♠
+    </text>
+    {/* Silhouette */}
+    <circle cx="40" cy="44" r="10" fill="#231810" stroke="#C9975B" strokeWidth="1.3" />
+    <path
+      d="M18 76 C18 60 28 55 40 55 C52 55 62 60 62 76 Z"
+      fill="#1a120c"
+      stroke="#C9975B"
+      strokeWidth="1.4"
+    />
+    {/* Iconic A-K Badge */}
+    <rect x="49" y="54" width="22" height="16" rx="3" fill="#120d08" stroke="#C9975B" strokeWidth="1.2" />
+    <text x="60" y="65" textAnchor="middle" fill="#f8f7f6" fontSize="8.5" fontWeight="900">
+      A♠K<tspan fill="#ef4444">♥</tspan>
+    </text>
+  </svg>
+);
+
+const PokerLegendsBanner: React.FC = () => {
+  const royalFlush = [
+    { rank: 'A', suit: '♠', rot: '-rotate-12 translate-y-1' },
+    { rank: 'K', suit: '♠', rot: '-rotate-6' },
+    { rank: 'Q', suit: '♠', rot: 'rotate-0 -translate-y-0.5' },
+    { rank: 'J', suit: '♠', rot: 'rotate-6' },
+    { rank: '10', suit: '♠', rot: 'rotate-12 translate-y-1' },
+  ];
+
+  const legends = [
+    {
+      name: 'Doyle Brunson',
+      title: 'Texas Dolly · 德扑教父',
+      quote: '“May the flop be with you”',
+      imgSrc: null as string | null,
+      fallback: <BrunsonPortraitSvg />,
+    },
+    {
+      name: 'Phil Ivey',
+      title: '扑克之王 · 11条金手链',
+      quote: '“Every hand is a new battle”',
+      imgSrc: '/poker/ivey.jpg',
+      fallback: null,
+    },
+    {
+      name: 'Daniel Negreanu',
+      title: 'Kid Poker · 读牌大师',
+      quote: '“Read the player, not just the cards”',
+      imgSrc: null as string | null,
+      fallback: <NegreanuPortraitSvg />,
+    },
+    {
+      name: 'Johnny Chan',
+      title: 'The Orient Express · 东方快车',
+      quote: '“Patience & aggression win titles”',
+      imgSrc: '/poker/chan.jpg',
+      fallback: null,
+    },
+  ];
+
+  return (
+    <section className="relative max-w-6xl w-full mx-auto mb-4 rounded-2xl bg-[#1a140f]/85 border border-[#C9975B]/25 px-5 py-3.5 shadow-2xl overflow-hidden shrink-0">
+      <div className="flex items-center justify-between gap-4">
+        {/* Left Decorative Royal Flush Cards */}
+        <div className="hidden xl:flex flex-col items-center justify-center gap-1.5 px-2 shrink-0">
+          <div className="flex -space-x-3">
+            {royalFlush.map((card) => (
+              <div
+                key={card.rank}
+                className={`w-10 h-14 rounded-lg bg-gradient-to-b from-[#251c14] to-[#120d09] border border-[#C9975B]/60 shadow-lg flex flex-col items-center justify-center ${card.rot}`}
+              >
+                <span className="text-xs font-black text-[#C9975B] leading-none">{card.rank}</span>
+                <span className="text-sm text-[#f8f7f6] leading-none mt-0.5">{card.suit}</span>
+              </div>
+            ))}
+          </div>
+          <span className="text-[10px] font-extrabold tracking-[0.22em] text-[#C9975B]/85 uppercase">
+            Royal Flush
+          </span>
+        </div>
+
+        {/* 4 Texas Hold'em Hall of Fame Portraits */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+          {legends.map((legend) => (
+            <div
+              key={legend.name}
+              className="flex items-center gap-3 p-2.5 rounded-xl bg-[#110c08]/90 border border-[#C9975B]/20 shadow-md"
+            >
+              <div className="w-14 h-14 rounded-lg overflow-hidden border border-[#C9975B]/45 shrink-0 shadow-inner">
+                {legend.imgSrc ? (
+                  <img
+                    src={legend.imgSrc}
+                    alt={legend.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  legend.fallback
+                )}
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-black text-[#f8f7f6] truncate">{legend.name}</h3>
+                <p className="text-[11px] font-bold text-[#C9975B] truncate">{legend.title}</p>
+                <p className="text-[11px] text-[#f8f7f6]/65 italic truncate mt-0.5">{legend.quote}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Right Decorative Stacked Poker Chips */}
+        <div className="hidden xl:flex flex-col items-center justify-center gap-1.5 px-2 shrink-0">
+          <div className="flex items-end gap-2">
+            <div className="flex flex-col -space-y-2.5">
+              <div className="w-10 h-4 rounded-full bg-gradient-to-r from-[#C9975B] via-[#e5be8a] to-[#a9783f] border-2 border-[#120d09] shadow-md" />
+              <div className="w-10 h-4 rounded-full bg-[#241a12] border-2 border-[#C9975B] shadow-md" />
+              <div className="w-10 h-4 rounded-full bg-gradient-to-r from-[#C9975B] via-[#e5be8a] to-[#a9783f] border-2 border-[#120d09] shadow-md" />
+              <div className="w-10 h-4 rounded-full bg-[#7f1d1d] border-2 border-[#C9975B] shadow-md" />
+            </div>
+            <div className="flex flex-col -space-y-2.5">
+              <div className="w-10 h-4 rounded-full bg-[#241a12] border-2 border-[#C9975B] shadow-md" />
+              <div className="w-10 h-4 rounded-full bg-gradient-to-r from-[#C9975B] via-[#e5be8a] to-[#a9783f] border-2 border-[#120d09] shadow-md" />
+              <div className="w-10 h-4 rounded-full bg-[#7f1d1d] border-2 border-[#C9975B] shadow-md" />
+            </div>
+          </div>
+          <span className="text-[10px] font-extrabold tracking-[0.22em] text-[#C9975B]/85 uppercase">
+            All In · Glory
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+};
 
 export const PokerTvScreen: React.FC = () => {
   const { pokerRankings, refreshPokerRankings, storageMode } = useCigarStore();
@@ -109,223 +301,266 @@ export const PokerTvScreen: React.FC = () => {
   const leader = monthRankings[0];
 
   return (
-    <div className="relative h-[100dvh] bg-[#090706] text-ivory flex flex-col p-6 lg:px-12 lg:py-8 overflow-hidden select-none">
-      {/* Ambient Radial Spotlight & Subtle Suit Watermark */}
+    <div className="relative h-[100dvh] bg-[#120d09] text-[#f8f7f6] flex flex-col px-6 py-4 lg:px-12 lg:py-6 overflow-hidden select-none">
+      {/* Ambient Radial Gold & Crimson Lounge Spotlights */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 75% 45% at 50% 0%, rgba(201, 151, 91, 0.16) 0%, rgba(201, 151, 91, 0.04) 45%, transparent 75%)',
+            'radial-gradient(ellipse 75% 45% at 50% 0%, rgba(201, 151, 91, 0.2) 0%, rgba(127, 29, 29, 0.08) 48%, transparent 78%)',
         }}
       />
-      <div className="pointer-events-none absolute top-10 right-14 text-[140px] font-serif text-brass/[0.03] leading-none tracking-widest hidden xl:block">
-        ♠ ♥ ♣ ♦
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.035]"
+        style={{
+          backgroundImage:
+            'radial-gradient(#C9975B 1px, transparent 1px), radial-gradient(#C9975B 1px, transparent 1px)',
+          backgroundSize: '44px 44px',
+          backgroundPosition: '0 0, 22px 22px',
+        }}
+      />
+      {/* Subtle Giant Poker Suit Watermarks */}
+      <div className="pointer-events-none absolute -left-8 bottom-8 text-[220px] leading-none text-[#C9975B]/[0.03] font-serif">
+        ♠
+      </div>
+      <div className="pointer-events-none absolute -right-8 top-28 text-[220px] leading-none text-red-500/[0.03] font-serif">
+        ♥
       </div>
 
-      {/* Broadcast Header */}
-      <header className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-brass/25 shrink-0">
+      {/* 1. Championship Header */}
+      <header className="relative z-10 max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-4 pb-4 mb-4 border-b border-[#C9975B]/25 shrink-0">
         <div className="flex items-center gap-5">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-brass/30 via-brass/10 to-transparent border border-brass/50 shadow-[0_0_30px_rgba(201,151,91,0.2)] flex items-center justify-center text-brass shrink-0">
-            <Trophy className="w-9 h-9" />
+          <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-[#C9975B]/30 via-[#C9975B]/15 to-transparent border border-[#C9975B]/50 flex items-center justify-center shadow-[0_0_28px_rgba(201,151,91,0.28)]">
+            <Trophy className="w-9 h-9 text-[#C9975B]" />
+            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#C9975B] animate-ping opacity-75" />
+            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#C9975B]" />
           </div>
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-brass/15 border border-brass/35 text-xs lg:text-sm font-bold tracking-[0.18em] text-brass uppercase">
-                <Flame className="w-4 h-4" />
-                U茄德扑酒馆
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm lg:text-base font-extrabold tracking-[0.22em] text-[#C9975B] uppercase">
+                U茄德扑酒馆 · TEXAS HOLD&apos;EM CHAMPIONSHIP
               </span>
-              <span className="inline-flex items-center gap-1.5 text-xs lg:text-sm px-3 py-1 rounded-full bg-sage/15 text-sage border border-sage/30 font-mono">
-                <span className="w-2 h-2 rounded-full bg-sage animate-pulse" />
-                {storageMode === 'd1' ? '云端实时同步' : '本地模式'} · 30s 自动刷新
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C9975B]/15 border border-[#C9975B]/35 text-xs font-bold text-[#e5be8a]">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                {storageMode === 'd1' ? '云端实时同步 · 30s 自动刷新' : '本地演示模式'}
               </span>
             </div>
-            <h1 className="text-3xl lg:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-[#F5EFE6] via-[#DFB277] to-[#C9975B] bg-clip-text text-transparent mt-2">
+            <h1 className="text-3xl lg:text-5xl font-black tracking-tight mt-1 bg-gradient-to-r from-[#f8f7f6] via-[#f2d3a4] to-[#C9975B] bg-clip-text text-transparent">
               {formatMonthTitle(selectedMonth)} 德州扑克积分荣誉榜
             </h1>
           </div>
         </div>
 
-        {/* Right: Clock & Subtle Controls */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="px-4 py-2.5 rounded-xl bg-cedar/90 border border-brass/25 shadow-inner text-right">
-            <div className="font-mono text-2xl lg:text-3xl font-bold text-brass tabular-nums leading-tight">
+        {/* Right: Digital Clock, Month Picker & Refresh (No Admin/Exit Entry) */}
+        <div className="flex items-center gap-4">
+          <div className="text-right pr-4 border-r border-[#C9975B]/20">
+            <div className="text-4xl lg:text-5xl font-mono font-black tracking-wider text-[#f8f7f6] tabular-nums leading-none">
               {clockStr}
             </div>
-            <div className="text-xs font-mono text-ash">
-              {dateStr} · 同步 {syncStr}
+            <div className="text-xs lg:text-sm text-[#f8f7f6]/60 mt-1.5 font-mono tabular-nums">
+              {dateStr} · 上次同步 {syncStr}
             </div>
           </div>
 
-          <input
-            type="month"
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value || getCurrentMonthStr())}
-            className="px-3 py-2.5 rounded-xl bg-cedar/80 border border-brass/20 text-xs font-mono text-ivory focus:outline-none focus:border-brass"
-          />
+          <label className="inline-flex items-center gap-2 bg-[#1d150f] border border-[#C9975B]/30 rounded-xl px-3.5 py-2.5 text-sm lg:text-base font-semibold text-[#f8f7f6]">
+            <Calendar className="w-4 h-4 text-[#C9975B]" />
+            <input
+              type="month"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="bg-transparent text-[#f8f7f6] focus:outline-none cursor-pointer"
+            />
+          </label>
 
           <button
             type="button"
-            onClick={() => void handleManualRefresh()}
-            title="立即刷新"
-            className="p-2.5 rounded-xl bg-cedar/80 hover:bg-mahogany border border-brass/20 text-brass cursor-pointer transition-colors"
+            onClick={handleManualRefresh}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#C9975B] hover:bg-[#d8a76c] text-[#120d09] font-extrabold text-sm lg:text-base shadow-lg shadow-[#C9975B]/20 transition-all active:scale-95 cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span>刷新</span>
           </button>
         </div>
       </header>
 
-      {/* Summary Bar */}
-      {monthRankings.length > 0 && (
-        <div className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-3 gap-4 py-4 shrink-0">
-          <div className="px-5 py-3 rounded-xl bg-cedar/70 border border-brass/15 flex items-center justify-between">
-            <span className="text-xs lg:text-base text-ash">本月上榜玩家</span>
-            <span className="font-mono text-xl lg:text-2xl font-bold text-ivory">
-              {monthRankings.length} <span className="text-xs lg:text-sm font-normal text-ash">位</span>
-            </span>
+      {/* 2. Texas Hold'em Hall of Fame & Poker Graphics Banner */}
+      <PokerLegendsBanner />
+
+      {/* 3. Live Stats Summary Bar */}
+      <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-4 mb-4 shrink-0">
+        <div className="flex items-center justify-between px-5 py-3.5 rounded-xl bg-[#1a140f]/85 border border-[#C9975B]/20 shadow-lg">
+          <div>
+            <p className="text-xs lg:text-sm font-semibold text-[#f8f7f6]/60">本月上榜玩家</p>
+            <p className="text-2xl lg:text-4xl font-black text-[#f8f7f6] mt-0.5 tabular-nums">
+              {monthRankings.length} <span className="text-base lg:text-xl font-bold text-[#f8f7f6]/70">位</span>
+            </p>
           </div>
-          <div className="px-5 py-3 rounded-xl bg-cedar/70 border border-brass/15 flex items-center justify-between">
-            <span className="text-xs lg:text-base text-ash">累计参赛人次</span>
-            <span className="font-mono text-xl lg:text-2xl font-bold text-ivory">
-              {totalGames} <span className="text-xs lg:text-sm font-normal text-ash">场</span>
-            </span>
-          </div>
-          <div className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#281E12]/90 to-cedar/70 border border-brass/30 flex items-center justify-between gap-2">
-            <span className="text-xs lg:text-base text-brass flex items-center gap-1.5 shrink-0">
-              <Sparkles className="w-4 h-4" />
-              当前榜首
-            </span>
-            <span className="text-base lg:text-xl font-bold text-ivory truncate">
-              {leader ? `${leader.playerName} (${leader.points}分)` : '—'}
-            </span>
+          <div className="w-11 h-11 rounded-xl bg-[#C9975B]/15 border border-[#C9975B]/30 flex items-center justify-center">
+            <Users className="w-6 h-6 text-[#C9975B]" />
           </div>
         </div>
-      )}
 
-      {/* Column Header */}
-      {monthRankings.length > 0 && (
-        <div className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-12 gap-4 px-8 py-3 text-xs lg:text-sm font-semibold tracking-[0.14em] text-ash/90 uppercase border-b border-brass/15 shrink-0">
-          <div className="col-span-2">名次</div>
+        <div className="flex items-center justify-between px-5 py-3.5 rounded-xl bg-[#1a140f]/85 border border-[#C9975B]/20 shadow-lg">
+          <div>
+            <p className="text-xs lg:text-sm font-semibold text-[#f8f7f6]/60">累计参赛人次</p>
+            <p className="text-2xl lg:text-4xl font-black text-[#f8f7f6] mt-0.5 tabular-nums">
+              {totalGames} <span className="text-base lg:text-xl font-bold text-[#f8f7f6]/70">人次</span>
+            </p>
+          </div>
+          <div className="w-11 h-11 rounded-xl bg-[#C9975B]/15 border border-[#C9975B]/30 flex items-center justify-center">
+            <Flame className="w-6 h-6 text-[#C9975B]" />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between px-5 py-3.5 rounded-xl bg-gradient-to-r from-[#C9975B]/20 via-[#C9975B]/10 to-[#1a140f]/90 border border-[#C9975B]/45 shadow-lg">
+          <div className="min-w-0 pr-2">
+            <p className="text-xs lg:text-sm font-bold text-[#C9975B]">当前榜首</p>
+            <p className="text-xl lg:text-3xl font-black text-[#f8f7f6] mt-0.5 truncate tabular-nums">
+              {leader ? (
+                <>
+                  {leader.playerName} · <span className="text-[#C9975B]">{leader.points.toLocaleString()}</span> 分
+                </>
+              ) : (
+                <span className="text-[#f8f7f6]/50">虚位以待</span>
+              )}
+            </p>
+          </div>
+          <div className="w-11 h-11 rounded-xl bg-[#C9975B] flex items-center justify-center shadow-md shadow-[#C9975B]/30 shrink-0">
+            <Crown className="w-6 h-6 text-[#120d09]" />
+          </div>
+        </div>
+      </section>
+
+      {/* 4. One-Player-Per-Row 65-inch TV Leaderboard */}
+      <main className="relative z-10 max-w-6xl w-full mx-auto flex-1 min-h-0 flex flex-col rounded-2xl bg-[#18120d]/90 border border-[#C9975B]/30 shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden">
+        {/* Column Headers */}
+        <div className="grid grid-cols-12 items-center px-8 lg:px-12 py-3.5 bg-[#110c08]/95 border-b border-[#C9975B]/25 text-sm lg:text-lg font-extrabold text-[#C9975B] tracking-widest shrink-0">
+          <div className="col-span-2 text-left">名次</div>
           <div className="col-span-6 text-center">玩家姓名</div>
-          <div className="col-span-2 hidden sm:block text-center">参赛场次</div>
-          <div className="col-span-4 sm:col-span-2 text-right">积分</div>
+          <div className="col-span-2 text-center">参赛场次</div>
+          <div className="col-span-2 text-right">积分</div>
         </div>
-      )}
 
-      {/* Single-Row-Per-Player Auto-Scrolling Leaderboard */}
-      <main
-        ref={listContainerRef}
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        className="relative z-10 w-full max-w-6xl mx-auto flex-1 overflow-y-auto py-3.5 space-y-3 pr-1"
-      >
+        {/* Scrollable Rows */}
         {monthRankings.length === 0 ? (
-          <div className="h-full min-h-[300px] rounded-3xl bg-cedar/50 border border-dashed border-brass/25 flex flex-col items-center justify-center text-center p-8">
-            <Trophy className="w-16 h-16 text-brass/40 mb-4" />
-            <div className="text-2xl font-semibold text-ivory">
-              {formatMonthTitle(selectedMonth)} 暂未录入玩家积分
-            </div>
-            <p className="text-base text-ash mt-2">
-              请在收银台或管理后台的「德扑排行」页面录入玩家姓名与积分，大屏将自动刷新展示。
+          <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
+            <Sparkles className="w-16 h-16 text-[#C9975B]/40 mb-4" />
+            <p className="text-2xl lg:text-4xl font-black text-[#f8f7f6]/80">
+              {formatMonthTitle(selectedMonth)} 暂无积分记录
+            </p>
+            <p className="text-base lg:text-xl text-[#f8f7f6]/50 mt-2">
+              请由管理员在后台录入玩家战绩，大屏将自动实时刷新
             </p>
           </div>
         ) : (
-          monthRankings.map((player, idx) => {
-            const rank = idx + 1;
-            const barWidth = Math.max(4, Math.min(100, Math.round((player.points / maxPoints) * 100)));
+          <div
+            ref={listContainerRef}
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            className="flex-1 min-h-0 overflow-y-auto divide-y divide-[#C9975B]/15 scrollbar-none"
+          >
+            {monthRankings.map((player, idx) => {
+              const rank = idx + 1;
+              const isTop1 = rank === 1;
+              const isTop2 = rank === 2;
+              const isTop3 = rank === 3;
+              const pct = Math.max(8, Math.round((player.points / maxPoints) * 100));
 
-            const rowStyle =
-              rank === 1
-                ? 'bg-gradient-to-r from-[#332412] via-[#1E1712] to-[#14100D] border-brass/80 border-l-4 border-l-brass shadow-[0_6px_28px_rgba(201,151,91,0.16)]'
-                : rank === 2
-                  ? 'bg-gradient-to-r from-[#23272E] via-[#191614] to-[#14100D] border-[#CBD5E1]/45 border-l-4 border-l-[#E2E8F0]'
-                  : rank === 3
-                    ? 'bg-gradient-to-r from-[#2A1D16] via-[#191614] to-[#14100D] border-[#D97746]/50 border-l-4 border-l-[#D97746]'
-                    : 'bg-cedar/85 border-brass/15 hover:border-brass/30';
-
-            const badgeStyle =
-              rank === 1
-                ? 'bg-gradient-to-br from-[#F0CA8E] to-[#B88242] text-espresso shadow-md'
-                : rank === 2
-                  ? 'bg-gradient-to-br from-[#F1F5F9] to-[#94A3B8] text-[#0F172A]'
-                  : rank === 3
-                    ? 'bg-gradient-to-br from-[#FDBA74] to-[#C25E2E] text-espresso'
-                    : 'bg-mahogany text-brass border border-brass/25';
-
-            const scoreColor =
-              rank === 1
-                ? 'text-[#F0CA8E]'
-                : rank === 2
-                  ? 'text-[#E2E8F0]'
-                  : rank === 3
-                    ? 'text-[#FDBA74]'
-                    : 'text-ivory';
-
-            return (
-              <div
-                key={player.id}
-                className={`relative overflow-hidden grid grid-cols-12 items-center gap-4 px-6 lg:px-8 py-4 lg:py-5 rounded-2xl border transition-colors ${rowStyle}`}
-              >
-                {/* Subtle Proportional Score Bar */}
+              return (
                 <div
-                  className="pointer-events-none absolute inset-y-0 left-0 bg-brass/[0.04]"
-                  style={{ width: `${barWidth}%` }}
-                />
+                  key={player.id}
+                  className={`grid grid-cols-12 items-center px-8 lg:px-12 py-4 lg:py-5 transition-colors ${
+                    isTop1
+                      ? 'bg-gradient-to-r from-[#C9975B]/20 via-[#C9975B]/10 to-transparent'
+                      : isTop2
+                      ? 'bg-[#f8f7f6]/[0.05]'
+                      : isTop3
+                      ? 'bg-[#C9975B]/[0.06]'
+                      : 'hover:bg-[#f8f7f6]/[0.03]'
+                  }`}
+                >
+                  {/* Rank Badge */}
+                  <div className="col-span-2 flex items-center gap-3">
+                    {isTop1 ? (
+                      <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl bg-gradient-to-br from-[#f3d19c] to-[#C9975B] text-[#120d09] font-black text-2xl lg:text-3xl flex items-center justify-center shadow-lg shadow-[#C9975B]/35 ring-2 ring-[#f3d19c]/70">
+                        <Crown className="w-7 h-7 lg:w-8 lg:h-8" />
+                      </div>
+                    ) : isTop2 ? (
+                      <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl bg-gradient-to-br from-zinc-100 to-zinc-400 text-[#120d09] font-black text-2xl lg:text-3xl flex items-center justify-center shadow-md ring-2 ring-zinc-200/60">
+                        <Medal className="w-7 h-7 lg:w-8 lg:h-8" />
+                      </div>
+                    ) : isTop3 ? (
+                      <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl bg-gradient-to-br from-amber-600 to-amber-800 text-[#f8f7f6] font-black text-2xl lg:text-3xl flex items-center justify-center shadow-md ring-2 ring-amber-500/50">
+                        <Award className="w-7 h-7 lg:w-8 lg:h-8" />
+                      </div>
+                    ) : (
+                      <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl bg-[#110c08] border border-[#C9975B]/30 text-[#C9975B] font-black text-2xl lg:text-3xl flex items-center justify-center tabular-nums">
+                        {rank}
+                      </div>
+                    )}
+                    <span
+                      className={`text-xl lg:text-2xl font-black tabular-nums ${
+                        isTop1 ? 'text-[#f3d19c]' : isTop2 ? 'text-zinc-200' : isTop3 ? 'text-amber-400' : 'text-[#f8f7f6]/50'
+                      }`}
+                    >
+                      #{rank}
+                    </span>
+                  </div>
 
-                {/* Rank */}
-                <div className="relative col-span-2 flex items-center">
-                  <span
-                    className={`w-12 h-12 lg:w-14 lg:h-14 rounded-xl flex items-center justify-center font-mono text-xl lg:text-2xl font-extrabold shrink-0 ${badgeStyle}`}
-                  >
-                    {rank}
-                  </span>
-                </div>
-
-                {/* Player Name (Centered) */}
-                <div className="relative col-span-6 flex flex-col items-center justify-center text-center min-w-0">
-                  <div className="flex items-center justify-center gap-3 max-w-full">
-                    {rank === 1 && <Crown className="w-6 h-6 lg:w-7 lg:h-7 text-[#F0CA8E] shrink-0" />}
-                    {rank === 2 && <Medal className="w-6 h-6 lg:w-7 lg:h-7 text-[#E2E8F0] shrink-0" />}
-                    {rank === 3 && <Award className="w-6 h-6 lg:w-7 lg:h-7 text-[#FDBA74] shrink-0" />}
-                    <span className="text-2xl lg:text-4xl font-extrabold text-ivory truncate">
+                  {/* Centered Player Name (No TOP 1 badge, aligned across all rows) */}
+                  <div className="col-span-6 text-center px-4">
+                    <span
+                      className={`block truncate tracking-wide ${
+                        isTop1
+                          ? 'text-3xl lg:text-5xl font-black text-[#f8f7f6]'
+                          : isTop2 || isTop3
+                          ? 'text-3xl lg:text-4xl font-black text-[#f8f7f6]'
+                          : 'text-2xl lg:text-4xl font-bold text-[#f8f7f6]/90'
+                      }`}
+                    >
                       {player.playerName}
                     </span>
                   </div>
-                  {player.note && (
-                    <span className="text-xs lg:text-sm text-ash truncate max-w-full mt-1">
-                      {player.note}
+
+                  {/* Games Played */}
+                  <div className="col-span-2 flex justify-center">
+                    <span className="px-4 py-1.5 rounded-full bg-[#110c08]/85 border border-[#C9975B]/25 text-base lg:text-xl font-bold text-[#f8f7f6]/85 tabular-nums">
+                      {player.gamesPlayed} 场
                     </span>
-                  )}
-                </div>
+                  </div>
 
-                {/* Games Played */}
-                <div className="relative col-span-2 hidden sm:flex justify-center">
-                  <span className="px-3.5 py-1.5 rounded-full bg-espresso/70 border border-brass/15 font-mono text-sm lg:text-lg text-ash">
-                    {player.gamesPlayed} 场
-                  </span>
+                  {/* Points + Progress Bar */}
+                  <div className="col-span-2 flex flex-col items-end">
+                    <span
+                      className={`font-black tabular-nums leading-none ${
+                        isTop1
+                          ? 'text-3xl lg:text-5xl text-[#f3d19c]'
+                          : 'text-2xl lg:text-4xl text-[#C9975B]'
+                      }`}
+                    >
+                      {player.points.toLocaleString()}
+                    </span>
+                    <div className="w-24 lg:w-32 h-1.5 rounded-full bg-[#110c08] overflow-hidden mt-2">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#C9975B] to-[#f3d19c]"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
                 </div>
+              );
+            })}
+          </div>
+        )}
 
-                {/* Points */}
-                <div className="relative col-span-4 sm:col-span-2 text-right flex items-baseline justify-end gap-1.5">
-                  <span
-                    className={`text-3xl lg:text-5xl font-extrabold font-mono tabular-nums ${scoreColor}`}
-                  >
-                    {player.points}
-                  </span>
-                  <span className="text-sm lg:text-lg text-ash">分</span>
-                </div>
-              </div>
-            );
-          })
+        {/* Footer Auto-Scroll Indicator */}
+        {monthRankings.length > 0 && (
+          <div className="px-8 py-2 bg-[#110c08]/95 border-t border-[#C9975B]/20 flex items-center justify-between text-xs lg:text-sm text-[#C9975B]/75 shrink-0">
+            <span>♠ ♥ ♣ ♦ 荣耀积分 · 每 30 秒自动同步最新战绩</span>
+            <span>自动轮播榜单 · 共 {monthRankings.length} 位上榜玩家</span>
+          </div>
         )}
       </main>
-
-      {/* Footer */}
-      <footer className="relative z-10 pt-3 border-t border-brass/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ash shrink-0">
-        <span>
-          U茄德扑酒馆 · 德州扑克月度积分荣誉榜（超出屏幕将自动平滑滚动）
-        </span>
-        <span className="font-mono text-brass/70">TV DISPLAY · {window.location.origin}/tv</span>
-      </footer>
     </div>
   );
 };

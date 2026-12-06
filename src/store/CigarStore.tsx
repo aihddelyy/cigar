@@ -122,6 +122,7 @@ interface CigarStoreContextValue extends PersistedState {
   adjustProductStock: (productId: string, newStockSticks: number) => Promise<void>;
   createMember: (input: NewMemberInput) => Promise<Member>;
   updateMember: (memberId: string, input: UpdateMemberInput) => Promise<void>;
+  deleteMember: (memberId: string) => Promise<{ ok: boolean; error?: string }>;
   topUpMember: (
     memberId: string,
     amount: number,
@@ -604,6 +605,47 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       ...prev,
       members: prev.members.map((m) => (m.id === memberId ? { ...m, ...input } : m)),
     }));
+  };
+
+  const deleteMember = async (memberId: string): Promise<{ ok: boolean; error?: string }> => {
+    if (inFlightRef.current.has('delete_member')) {
+      return { ok: false, error: '正在处理删除会员请求，请勿重复点击' };
+    }
+    inFlightRef.current.add('delete_member');
+    try {
+      if (storageMode === 'd1') {
+        try {
+          await apiJson(`/api/members?id=${encodeURIComponent(memberId)}`, { method: 'DELETE' });
+          await refreshFromD1();
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err instanceof Error ? err.message : '删除会员失败' };
+        }
+      }
+
+      const member = state.members.find((m) => m.id === memberId);
+      if (!member) return { ok: false, error: '未找到该会员' };
+      if (member.creditTab > 0) {
+        return {
+          ok: false,
+          error: `会员「${member.name}」仍有待核销挂账（¥${member.creditTab.toFixed(2)}），请先核销挂账后再删除`,
+        };
+      }
+      if (member.balance > 0) {
+        return {
+          ok: false,
+          error: `会员「${member.name}」仍有储值余额（¥${member.balance.toFixed(2)}），请先调整余额清零后再删除`,
+        };
+      }
+
+      setState((prev) => ({
+        ...prev,
+        members: prev.members.filter((m) => m.id !== memberId),
+      }));
+      return { ok: true };
+    } finally {
+      inFlightRef.current.delete('delete_member');
+    }
   };
 
   const topUpMember = async (
@@ -1101,6 +1143,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         adjustProductStock,
         createMember,
         updateMember,
+        deleteMember,
         topUpMember,
         repayMemberCredit,
         updateMemberDiscount,

@@ -8,6 +8,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Trash2,
   Wallet,
   X,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ export const MembersWorkspace: React.FC = () => {
     currentStaff,
     createMember,
     updateMember,
+    deleteMember,
     topUpMember,
     repayMemberCredit,
     updateMemberDiscount,
@@ -49,6 +51,7 @@ export const MembersWorkspace: React.FC = () => {
   const [newBalanceVal, setNewBalanceVal] = useState<number>(0);
   const [adjustBalanceNote, setAdjustBalanceNote] = useState('');
   const [cancelTopUpTarget, setCancelTopUpTarget] = useState<MemberLedgerRecord | null>(null);
+  const [deleteMemberTarget, setDeleteMemberTarget] = useState<Member | null>(null);
   const [editTarget, setEditTarget] = useState<Member | null>(null);
   const [editForm, setEditForm] = useState<UpdateMemberInput>({
     name: '',
@@ -143,6 +146,25 @@ export const MembersWorkspace: React.FC = () => {
         return;
       }
       setCancelTopUpTarget(null);
+    } finally {
+      setIsSubmittingMemberAction(false);
+    }
+  };
+
+  const handleConfirmDeleteMember = async () => {
+    if (!deleteMemberTarget || isSubmittingMemberAction) return;
+    setModalError(null);
+    setIsSubmittingMemberAction(true);
+    try {
+      const res = await deleteMember(deleteMemberTarget.id);
+      if (!res.ok) {
+        setModalError(res.error ?? '删除会员失败');
+        return;
+      }
+      if (selectedMemberId === deleteMemberTarget.id) {
+        setSelectedMemberId('');
+      }
+      setDeleteMemberTarget(null);
     } finally {
       setIsSubmittingMemberAction(false);
     }
@@ -397,20 +419,34 @@ export const MembersWorkspace: React.FC = () => {
                       <span>编辑</span>
                     </button>
                     {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setModalError(null);
-                          setNewBalanceVal(m.balance);
-                          setAdjustBalanceNote('');
-                          setAdjustBalanceTarget(m);
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-mahogany hover:bg-espresso text-ash hover:text-sage border border-brass/15 text-xs font-medium flex items-center gap-1 cursor-pointer"
-                      >
-                        <Wallet className="w-3.5 h-3.5" />
-                        <span>调整余额</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setModalError(null);
+                            setNewBalanceVal(m.balance);
+                            setAdjustBalanceNote('');
+                            setAdjustBalanceTarget(m);
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-mahogany hover:bg-espresso text-ash hover:text-sage border border-brass/15 text-xs font-medium flex items-center gap-1 cursor-pointer"
+                        >
+                          <Wallet className="w-3.5 h-3.5" />
+                          <span>调整余额</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setModalError(null);
+                            setDeleteMemberTarget(m);
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-mahogany hover:bg-crimson/20 text-ash hover:text-crimson border border-brass/15 hover:border-crimson/40 text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>删除</span>
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -886,6 +922,60 @@ export const MembersWorkspace: React.FC = () => {
               {isSubmittingMemberAction ? '正在保存...' : '确认调整余额'}
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Delete Member Confirmation Modal (Admin Only) */}
+      {deleteMemberTarget && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-cedar border border-crimson/40 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-crimson/15 border border-crimson/35 flex items-center justify-center text-crimson shrink-0">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-ivory">确认删除此会员？</h3>
+                  <p className="text-xs font-mono text-brass mt-0.5">
+                    {deleteMemberTarget.name} · {deleteMemberTarget.phone}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteMemberTarget(null)}
+                className="p-1.5 rounded-lg bg-mahogany text-ash hover:text-ivory cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-ash leading-relaxed">
+              删除后该会员将从会员名录中移除（历史消费订单与资金流水仍会保留快照记录）。若会员仍有储值余额或未核销挂账，需先清零后再删除。
+            </p>
+            {modalError && (
+              <div className="p-2.5 rounded-lg bg-crimson/15 border border-crimson/35 text-xs text-crimson">
+                {modalError}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={isSubmittingMemberAction}
+                onClick={() => setDeleteMemberTarget(null)}
+                className="py-2.5 rounded-xl bg-mahogany hover:bg-espresso border border-brass/20 text-xs font-semibold text-ivory cursor-pointer disabled:opacity-50"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={isSubmittingMemberAction}
+                onClick={() => void handleConfirmDeleteMember()}
+                className="py-2.5 rounded-xl bg-crimson hover:bg-crimson/90 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {isSubmittingMemberAction ? '正在删除...' : '确认删除'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

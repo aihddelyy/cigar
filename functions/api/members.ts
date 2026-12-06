@@ -290,3 +290,34 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
     return jsonError(err instanceof Error ? err.message : '操作失败', 500);
   }
 };
+
+export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
+  try {
+    const url = new URL(request.url);
+    const id = url.searchParams.get('id');
+    if (!id) return jsonError('缺少会员 ID');
+
+    const member = await env.DB.prepare('SELECT * FROM members WHERE id = ?')
+      .bind(id)
+      .first<Record<string, unknown>>();
+    if (!member) return jsonError('未找到该会员（可能已被删除）', 404);
+
+    const creditTab = Number(member.credit_tab || 0);
+    const balance = Number(member.balance || 0);
+    if (creditTab > 0) {
+      return jsonError(
+        `会员「${member.name}」仍有待核销挂账（¥${creditTab.toFixed(2)}），请先核销挂账后再删除`,
+      );
+    }
+    if (balance > 0) {
+      return jsonError(
+        `会员「${member.name}」仍有储值余额（¥${balance.toFixed(2)}），请先通过管理员调账清零后再删除`,
+      );
+    }
+
+    await env.DB.prepare('DELETE FROM members WHERE id = ?').bind(id).run();
+    return jsonOk({ ok: true });
+  } catch (err) {
+    return jsonError(err instanceof Error ? err.message : '删除会员失败', 500);
+  }
+};

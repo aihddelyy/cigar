@@ -26,10 +26,12 @@ interface TvThemeConfig {
 }
 
 const YOUTUBE_LIVE_BACKGROUNDS = [
-  '/poker/yt-bg-1.jpg',
-  '/poker/yt-bg-2.jpg',
-  '/poker/yt-bg-3.jpg',
-  '/poker/yt-bg-4.jpg',
+  '/poker/live-tanxuan-1.jpg',
+  '/poker/live-britney-1.jpg',
+  '/poker/live-xiaoyu-1.jpg',
+  '/poker/live-tanxuan-2.jpg',
+  '/poker/live-britney-2.jpg',
+  '/poker/live-xiaoyu-2.jpg',
 ];
 
 const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {

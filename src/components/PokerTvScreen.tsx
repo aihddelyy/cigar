@@ -437,7 +437,7 @@ export const PokerTvScreen: React.FC = () => {
 
         <div className={`flex items-center justify-between px-5 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
-            <p className="text-xs lg:text-sm font-semibold text-white/60">累计参赛人次</p>
+            <p className="text-xs lg:text-sm font-semibold text-white/60">累计获奖人次</p>
             <p className="text-2xl lg:text-4xl font-black text-white mt-0.5 tabular-nums">
               {totalGames} <span className="text-base lg:text-xl font-bold text-white/70">人次</span>
             </p>

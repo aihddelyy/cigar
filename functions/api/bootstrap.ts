@@ -15,8 +15,21 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
         updated_at TEXT NOT NULL
       )`,
     ).run();
+    await env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS poker_entries (
+        id TEXT PRIMARY KEY,
+        month TEXT NOT NULL,
+        session_code TEXT NOT NULL,
+        player_name TEXT NOT NULL,
+        rank_label TEXT,
+        points REAL NOT NULL DEFAULT 0,
+        mode TEXT NOT NULL DEFAULT 'add',
+        note TEXT,
+        created_at TEXT NOT NULL
+      )`,
+    ).run();
 
-    const [productsRes, membersRes, staffRes, ordersRes, stockInRes, ledgerRes, heldRes, pokerRes] =
+    const [productsRes, membersRes, staffRes, ordersRes, stockInRes, ledgerRes, heldRes, pokerRes, pokerEntriesRes] =
       await Promise.all([
         env.DB.prepare('SELECT * FROM products ORDER BY rowid ASC').all(),
         env.DB.prepare('SELECT * FROM members ORDER BY created_at DESC').all(),
@@ -26,6 +39,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
         env.DB.prepare('SELECT * FROM member_ledger_records ORDER BY created_at DESC').all(),
         env.DB.prepare('SELECT * FROM held_orders ORDER BY created_at DESC').all(),
         env.DB.prepare('SELECT * FROM poker_rankings ORDER BY month DESC, points DESC, updated_at ASC').all(),
+        env.DB.prepare('SELECT * FROM poker_entries ORDER BY created_at DESC LIMIT 200').all(),
       ]);
 
     const products = (productsRes.results ?? []).map((r: Record<string, unknown>) => ({
@@ -136,6 +150,18 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       updatedAt: r.updated_at,
     }));
 
+    const pokerEntries = (pokerEntriesRes.results ?? []).map((r: Record<string, unknown>) => ({
+      id: r.id,
+      month: r.month,
+      sessionCode: r.session_code,
+      playerName: r.player_name,
+      rankLabel: r.rank_label ?? undefined,
+      points: Number(r.points || 0),
+      mode: r.mode === 'set' ? 'set' : 'add',
+      note: r.note ?? undefined,
+      createdAt: r.created_at,
+    }));
+
     return jsonOk({
       products,
       members,
@@ -145,6 +171,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       ledgerRecords,
       heldOrders,
       pokerRankings,
+      pokerEntries,
     });
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : '加载云端数据失败', 500);

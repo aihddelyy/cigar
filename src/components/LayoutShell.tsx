@@ -25,8 +25,8 @@ const DESKTOP_NAV: { id: NavTab; label: string; icon: React.ComponentType<{ clas
   { id: 'stockin', label: '入库登记', icon: ArchiveRestore },
   { id: 'inventory', label: '库存台账', icon: Boxes },
   { id: 'members', label: '会员与挂账', icon: Crown },
-  { id: 'poker', label: '德扑排行', icon: Trophy },
   { id: 'overview', label: '经营概览', icon: BarChart3 },
+  { id: 'poker', label: '德扑排行', icon: Trophy },
   { id: 'staff', label: '员工与权限', icon: UserCog },
 ];
 

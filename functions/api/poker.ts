@@ -14,6 +14,21 @@ async function ensurePokerTable(db: D1Database): Promise<void> {
       )`,
     )
     .run();
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS poker_entries (
+        id TEXT PRIMARY KEY,
+        month TEXT NOT NULL,
+        session_code TEXT NOT NULL,
+        player_name TEXT NOT NULL,
+        rank_label TEXT,
+        points REAL NOT NULL DEFAULT 0,
+        mode TEXT NOT NULL DEFAULT 'add',
+        note TEXT,
+        created_at TEXT NOT NULL
+      )`,
+    )
+    .run();
 }
 
 function mapRow(r: Record<string, unknown>) {
@@ -28,24 +43,51 @@ function mapRow(r: Record<string, unknown>) {
   };
 }
 
+function mapEntryRow(r: Record<string, unknown>) {
+  return {
+    id: String(r.id),
+    month: String(r.month),
+    sessionCode: String(r.session_code),
+    playerName: String(r.player_name),
+    rankLabel: r.rank_label ? String(r.rank_label) : undefined,
+    points: Number(r.points || 0),
+    mode: r.mode === 'set' ? 'set' : 'add',
+    note: r.note ? String(r.note) : undefined,
+    createdAt: String(r.created_at),
+  };
+}
+
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   try {
     await ensurePokerTable(env.DB);
     const url = new URL(request.url);
     const month = url.searchParams.get('month');
 
-    const res = month
-      ? await env.DB.prepare(
-          'SELECT * FROM poker_rankings WHERE month = ? ORDER BY points DESC, updated_at ASC',
-        )
-          .bind(month)
-          .all()
-      : await env.DB.prepare(
-          'SELECT * FROM poker_rankings ORDER BY month DESC, points DESC, updated_at ASC',
-        ).all();
+    const [res, entriesRes] = month
+      ? await Promise.all([
+          env.DB.prepare(
+            'SELECT * FROM poker_rankings WHERE month = ? ORDER BY points DESC, updated_at ASC',
+          )
+            .bind(month)
+            .all(),
+          env.DB.prepare(
+            'SELECT * FROM poker_entries WHERE month = ? ORDER BY created_at DESC LIMIT 200',
+          )
+            .bind(month)
+            .all(),
+        ])
+      : await Promise.all([
+          env.DB.prepare(
+            'SELECT * FROM poker_rankings ORDER BY month DESC, points DESC, updated_at ASC',
+          ).all(),
+          env.DB.prepare(
+            'SELECT * FROM poker_entries ORDER BY created_at DESC LIMIT 200',
+          ).all(),
+        ]);
 
     return jsonOk({
       rankings: (res.results ?? []).map((r) => mapRow(r as Record<string, unknown>)),
+      entries: (entriesRes.results ?? []).map((r) => mapEntryRow(r as Record<string, unknown>)),
     });
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : '加载德扑排行榜失败', 500);
@@ -57,7 +99,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     await ensurePokerTable(env.DB);
     const body = (await request.json()) as {
       month?: string;
+      sessionCode?: string;
       playerName?: string;
+      rankLabel?: string;
       points?: number;
       mode?: 'add' | 'set';
       gamesDelta?: number;
@@ -69,6 +113,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const points = Number(body.points);
     const mode = body.mode === 'set' ? 'set' : 'add';
     const gamesDelta = Number.isFinite(Number(body.gamesDelta)) ? Number(body.gamesDelta) : 1;
+    const now = new Date();
+    const defaultSessionCode = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}01`;
+    const sessionCode = body.sessionCode?.trim() || defaultSessionCode;
+    const rankLabel = body.rankLabel?.trim() || null;
 
     if (!month || !/^\d{4}-\d{2}$/.test(month)) {
       return jsonError('请选择有效的月份（YYYY-MM）');
@@ -87,6 +135,28 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       .first<Record<string, unknown>>();
 
     const nowIso = new Date().toISOString();
+
+    const entryId = `pke-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    await env.DB.prepare(
+      `INSERT INTO poker_entries (id, month, session_code, player_name, rank_label, points, mode, note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        entryId,
+        month,
+        sessionCode,
+        playerName,
+        rankLabel,
+        Number(points.toFixed(2)),
+        mode,
+        body.note?.trim() || null,
+        nowIso,
+      )
+      .run();
+
+    const createdEntry = await env.DB.prepare('SELECT * FROM poker_entries WHERE id = ?')
+      .bind(entryId)
+      .first<Record<string, unknown>>();
 
     if (existing) {
       const nextPoints =
@@ -113,7 +183,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       const updated = await env.DB.prepare('SELECT * FROM poker_rankings WHERE id = ?')
         .bind(existing.id)
         .first<Record<string, unknown>>();
-      return jsonOk({ record: mapRow(updated!) });
+      return jsonOk({ record: mapRow(updated!), entry: mapEntryRow(createdEntry!) });
     }
 
     const id = `pk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -135,7 +205,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const created = await env.DB.prepare('SELECT * FROM poker_rankings WHERE id = ?')
       .bind(id)
       .first<Record<string, unknown>>();
-    return jsonOk({ record: mapRow(created!) });
+    return jsonOk({ record: mapRow(created!), entry: mapEntryRow(createdEntry!) });
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : '保存玩家积分失败', 500);
   }
@@ -178,12 +248,46 @@ export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
   try {
     await ensurePokerTable(env.DB);
     const url = new URL(request.url);
+    const entryId = url.searchParams.get('entryId');
+    if (entryId) {
+      const entry = await env.DB.prepare('SELECT * FROM poker_entries WHERE id = ?')
+        .bind(entryId)
+        .first<Record<string, unknown>>();
+      if (!entry) {
+        return jsonError('未找到该条积分录入记录', 404);
+      }
+
+      if (entry.mode !== 'set') {
+        const ranking = await env.DB.prepare(
+          'SELECT * FROM poker_rankings WHERE month = ? AND player_name = ? LIMIT 1',
+        )
+          .bind(String(entry.month), String(entry.player_name))
+          .first<Record<string, unknown>>();
+
+        if (ranking) {
+          const nextPoints = Number((Number(ranking.points || 0) - Number(entry.points || 0)).toFixed(2));
+          const nextGames = Number(ranking.games_played || 1) - 1;
+          if (nextGames <= 0 && nextPoints <= 0) {
+            await env.DB.prepare('DELETE FROM poker_rankings WHERE id = ?').bind(ranking.id).run();
+          } else {
+            await env.DB.prepare(
+              'UPDATE poker_rankings SET points = ?, games_played = ?, updated_at = ? WHERE id = ?',
+            )
+              .bind(nextPoints, Math.max(1, nextGames), new Date().toISOString(), ranking.id)
+              .run();
+          }
+        }
+      }
+
+      await env.DB.prepare('DELETE FROM poker_entries WHERE id = ?').bind(entryId).run();
+      return jsonOk({ ok: true, reverted: true });
+    }
     const id = url.searchParams.get('id');
     if (!id) return jsonError('缺少排名记录 ID');
 
     await env.DB.prepare('DELETE FROM poker_rankings WHERE id = ?').bind(id).run();
     return jsonOk({ ok: true });
   } catch (err) {
-    return jsonError(err instanceof Error ? err.message : '删除玩家排名失败', 500);
+    return jsonError(err instanceof Error ? err.message : '撤销或删除失败', 500);
   }
 };

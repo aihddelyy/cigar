@@ -4,14 +4,17 @@ import {
   Copy,
   Download,
   Edit3,
+  Hash,
+  History,
   MonitorPlay,
   Plus,
+  RotateCcw,
   Trash2,
   Trophy,
   X,
 } from 'lucide-react';
 import { useCigarStore } from '../store/CigarStore';
-import { PokerRankingRecord } from '../types';
+import { PokerEntryRecord, PokerRankingRecord } from '../types';
 import { downloadCsv } from '../utils/csv';
 import { formatDateTime } from '../utils/format';
 
@@ -26,13 +29,50 @@ function getCurrentMonthStr(): string {
   return `${y}-${m}`;
 }
 
+function getTodaySessionPrefix(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}${m}${d}`;
+}
+
+function incrementSessionCode(code: string): string {
+  const prefix = getTodaySessionPrefix();
+  const m = code.match(/^(\d{8})(\d{2,})$/);
+  if (m && m[1] === prefix) {
+    const nextSeq = Number(m[2]) + 1;
+    return `${prefix}${String(nextSeq).padStart(2, '0')}`;
+  }
+  return `${prefix}01`;
+}
+
+function decrementSessionCode(code: string): string {
+  const prefix = getTodaySessionPrefix();
+  const m = code.match(/^(\d{8})(\d{2,})$/);
+  if (m) {
+    const prevSeq = Math.max(1, Number(m[2]) - 1);
+    return `${m[1]}${String(prevSeq).padStart(2, '0')}`;
+  }
+  return `${prefix}01`;
+}
+
 export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ onOpenTvMode }) => {
-  const { pokerRankings, members, upsertPokerRanking, updatePokerRanking, deletePokerRanking } =
-    useCigarStore();
+  const {
+    pokerRankings,
+    pokerEntries,
+    members,
+    upsertPokerRanking,
+    updatePokerRanking,
+    deletePokerRanking,
+    deletePokerEntry,
+  } = useCigarStore();
 
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthStr());
+  const [sessionCode, setSessionCode] = useState(() => `${getTodaySessionPrefix()}01`);
   const [playerName, setPlayerName] = useState('');
   const [pointsInput, setPointsInput] = useState<string>('3');
+  const [rankLabel, setRankLabel] = useState<string>('第一名');
   const [entryMode, setEntryMode] = useState<'add' | 'set'>('add');
   const [note, setNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,6 +93,12 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
       .filter((r) => r.month === selectedMonth)
       .sort((a, b) => b.points - a.points || a.updatedAt.localeCompare(b.updatedAt));
   }, [pokerRankings, selectedMonth]);
+
+  const monthEntries = useMemo(() => {
+    return (pokerEntries ?? [])
+      .filter((e) => e.month === selectedMonth)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [pokerEntries, selectedMonth]);
 
   const playerSuggestions = useMemo(() => {
     const names = new Set<string>();
@@ -89,9 +135,13 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
 
     setIsSubmitting(true);
     try {
+      const cleanSession = sessionCode.trim() || `${getTodaySessionPrefix()}01`;
+      const existingSessionCount = monthEntries.filter((item) => item.sessionCode === cleanSession).length;
       const res = await upsertPokerRanking({
         month: selectedMonth,
+        sessionCode: cleanSession,
         playerName: playerName.trim(),
+        rankLabel: entryMode === 'add' ? rankLabel : '设定总分',
         points: pts,
         mode: entryMode,
         gamesDelta: 1,
@@ -101,10 +151,33 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
         setFeedback({ type: 'err', text: res.error ?? '录入积分失败' });
         return;
       }
-      setFeedback({
-        type: 'ok',
-        text: `已${entryMode === 'add' ? '累加' : '设定'}「${playerName.trim()}」(${selectedMonth}) 积分：${pts} 分`,
-      });
+      const nextCount = existingSessionCount + 1;
+      if (nextCount >= 3) {
+        const nextSession = incrementSessionCode(cleanSession);
+        setSessionCode(nextSession);
+        if (entryMode === 'add') {
+          setPointsInput('3');
+          setRankLabel('第一名');
+        }
+        setFeedback({
+          type: 'ok',
+          text: `场次 ${cleanSession} 已录满 3 名（${playerName.trim()} ${pts}分），已自动切换至下一场 ${nextSession}`,
+        });
+      } else {
+        if (entryMode === 'add') {
+          if (pointsInput === '3') {
+            setPointsInput('2');
+            setRankLabel('第二名');
+          } else if (pointsInput === '2') {
+            setPointsInput('1');
+            setRankLabel('第三名');
+          }
+        }
+        setFeedback({
+          type: 'ok',
+          text: `场次 ${cleanSession}（${nextCount}/3）：已${entryMode === 'add' ? '累加' : '设定'}「${playerName.trim()}」(${selectedMonth}) 积分 ${pts} 分`,
+        });
+      }
       setPlayerName('');
       setNote('');
     } finally {
@@ -150,6 +223,27 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
       }
       setFeedback({ type: 'ok', text: `已从 ${selectedMonth} 排行榜移除「${deleteTarget.playerName}」` });
       setDeleteTarget(null);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleUndoEntry = async (entry: PokerEntryRecord) => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const res = await deletePokerEntry(entry.id);
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: res.error ?? '撤销失败' });
+        return;
+      }
+      setFeedback({
+        type: 'ok',
+        text:
+          entry.mode === 'add'
+            ? `已撤销场次 ${entry.sessionCode}「${entry.playerName}」的 ${entry.points} 分，并同步扣回排行榜积分与场次`
+            : `已删除场次 ${entry.sessionCode}「${entry.playerName}」的设定总分流水`,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -206,6 +300,42 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
           </div>
 
           <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-xs text-ash">当日场次编号 *</label>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSessionCode((prev) => decrementSessionCode(prev))}
+                  className="text-[11px] text-ash hover:text-ivory font-semibold cursor-pointer"
+                >
+                  - 上一场
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSessionCode((prev) => incrementSessionCode(prev))}
+                  className="text-[11px] text-brass hover:text-brass-light font-semibold cursor-pointer"
+                >
+                  + 下一场
+                </button>
+              </div>
+            </div>
+            <div className="relative">
+              <Hash className="w-3.5 h-3.5 text-brass absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                required
+                value={sessionCode}
+                onChange={(e) => setSessionCode(e.target.value)}
+                placeholder="如：2026120701"
+                className="w-full pl-8 pr-3 py-2.5 rounded-lg bg-mahogany border border-brass/20 font-mono text-sm text-ivory focus:outline-none focus:border-brass"
+              />
+            </div>
+            <p className="text-[11px] text-ash/80">
+              当前场次已录 {monthEntries.filter((e) => e.sessionCode === sessionCode.trim()).length}/3 名，录满 3 名自动切换下一场
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
             <label className="block text-xs text-ash">玩家姓名 *</label>
             <input
               type="text"
@@ -213,7 +343,7 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
               list="poker-player-suggestions"
               value={playerName}
               onChange={(e) => setPlayerName(e.target.value)}
-              placeholder="输入或选择玩家姓名"
+              placeholder="输入姓名，或点击右侧排行榜直接带入"
               className="w-full px-3 py-2.5 rounded-lg bg-mahogany border border-brass/20 text-sm text-ivory focus:outline-none focus:border-brass"
             />
             <datalist id="poker-player-suggestions">
@@ -221,6 +351,7 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
                 <option key={name} value={name} />
               ))}
             </datalist>
+            <p className="text-[11px] text-ash/80">支持直接点击右侧排行榜中的玩家带入姓名</p>
           </div>
 
           <div className="space-y-1.5">
@@ -267,6 +398,7 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
                     onClick={() => {
                       setEntryMode('add');
                       setPointsInput(preset.pts);
+                      setRankLabel(preset.rankLabel.replace(/^[^\s]+\s/, ''));
                       if (!note.trim() || note.startsWith('单场第')) {
                         setNote(preset.noteText);
                       }
@@ -296,7 +428,10 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
               step="0.5"
               required
               value={pointsInput}
-              onChange={(e) => setPointsInput(e.target.value)}
+              onChange={(e) => {
+                setPointsInput(e.target.value);
+                setRankLabel('自定义');
+              }}
               className="w-full px-3 py-2.5 rounded-lg bg-mahogany border border-brass/20 font-mono text-base text-ivory focus:outline-none focus:border-brass"
             />
           </div>
@@ -314,14 +449,27 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
 
           {feedback && (
             <div
-              className={`p-3 rounded-lg text-xs border flex items-center gap-2 ${
+              className={`p-3 rounded-lg text-xs border flex items-center justify-between gap-2 ${
                 feedback.type === 'ok'
                   ? 'bg-sage/15 border-sage/35 text-sage'
                   : 'bg-crimson/15 border-crimson/35 text-crimson'
               }`}
             >
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{feedback.text}</span>
+              <div className="flex items-center gap-2 min-w-0">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{feedback.text}</span>
+              </div>
+              {feedback.type === 'ok' && monthEntries[0] && !feedback.text.startsWith('已撤销') && (
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => void handleUndoEntry(monthEntries[0])}
+                  className="px-2.5 py-1 rounded-md bg-sage/20 hover:bg-sage/30 border border-sage/40 text-sage font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>撤销</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -343,9 +491,12 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
         {/* Right: Monthly Leaderboard */}
         <div className="lg:col-span-8 rounded-xl bg-cedar border border-brass/15 overflow-hidden">
           <div className="p-4 border-b border-brass/15 flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-ivory">
-              {selectedMonth} 排行榜（共 {monthRankings.length} 位玩家）
-            </h2>
+            <div>
+              <h2 className="text-base font-semibold text-ivory">
+                {selectedMonth} 排行榜（共 {monthRankings.length} 位玩家）
+              </h2>
+              <p className="text-[11px] text-ash mt-0.5">点击任意玩家行即可将姓名带入左侧录入框</p>
+            </div>
             <button
               type="button"
               disabled={monthRankings.length === 0}
@@ -379,10 +530,17 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
             ) : (
               monthRankings.map((rec, idx) => {
                 const rank = idx + 1;
+                const isPicked = playerName.trim() === rec.playerName;
                 return (
                   <div
                     key={rec.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-mahogany/40 transition-colors"
+                    onClick={() => setPlayerName(rec.playerName)}
+                    title="点击将玩家姓名带入左侧录入框"
+                    className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition-colors ${
+                      isPicked
+                        ? 'bg-brass/15 border-l-2 border-l-brass'
+                        : 'hover:bg-mahogany/40'
+                    }`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <span
@@ -413,7 +571,7 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
                       <div className="font-mono text-lg font-bold text-brass tabular-nums">
                         {rec.points} <span className="text-xs font-normal text-ash">分</span>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
                           onClick={() => openEditModal(rec)}
@@ -437,6 +595,68 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
               })
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Bottom: Poker Entry Logs (Session History) */}
+      <div className="rounded-xl bg-cedar border border-brass/15 overflow-hidden">
+        <div className="p-4 border-b border-brass/15 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <History className="w-4 h-4 text-brass" />
+            <h2 className="text-base font-semibold text-ivory">
+              {selectedMonth} 积分录入记录（共 {monthEntries.length} 条流水）
+            </h2>
+          </div>
+          <span className="text-xs text-ash">
+            独立场次数：{new Set(monthEntries.map((e) => e.sessionCode)).size} 场
+          </span>
+        </div>
+
+        <div className="divide-y divide-brass/10 max-h-[360px] overflow-y-auto">
+          {monthEntries.length === 0 ? (
+            <div className="py-10 text-center text-xs text-ash">
+              {selectedMonth} 暂无场次录入流水记录（新录入的积分将自动记入此处）
+            </div>
+          ) : (
+            monthEntries.map((entry) => (
+              <div
+                key={entry.id}
+                className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-mahogany/30"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="px-2.5 py-1 rounded-md bg-mahogany border border-brass/25 font-mono text-xs font-bold text-brass shrink-0">
+                    {entry.sessionCode}
+                  </span>
+                  <span className="text-sm font-semibold text-ivory truncate">{entry.playerName}</span>
+                  {entry.rankLabel && (
+                    <span className="px-2 py-0.5 rounded-full bg-brass/15 border border-brass/30 text-[11px] font-medium text-brass-light shrink-0">
+                      {entry.rankLabel}
+                    </span>
+                  )}
+                  {entry.note && <span className="text-xs text-ash truncate">{entry.note}</span>}
+                </div>
+
+                <div className="flex items-center gap-4 shrink-0">
+                  <span className="font-mono text-sm font-bold text-brass">
+                    {entry.mode === 'add' ? `${entry.points >= 0 ? '+' : ''}${entry.points}` : `设为 ${entry.points}`} 分
+                  </span>
+                  <span className="text-[11px] text-ash font-mono hidden sm:inline">
+                    {formatDateTime(entry.createdAt)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => void handleUndoEntry(entry)}
+                    title="撤销此条录入并同步扣回积分与场次"
+                    className="px-2.5 py-1.5 rounded-lg bg-mahogany hover:bg-crimson/20 text-ash hover:text-crimson border border-brass/15 text-xs flex items-center gap-1 cursor-pointer disabled:opacity-45"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>撤销</span>
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

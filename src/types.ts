@@ -21,6 +21,18 @@ export interface PokerRankingRecord {
   updatedAt: string;
 }
 
+export interface PokerEntryRecord {
+  id: string;
+  month: string; // YYYY-MM
+  sessionCode: string; // e.g. 2026120701
+  playerName: string;
+  rankLabel?: string;
+  points: number;
+  mode: 'add' | 'set';
+  note?: string;
+  createdAt: string;
+}
+
 export type StaffRole = 'admin' | 'cashier';
 
 export interface StaffMember {

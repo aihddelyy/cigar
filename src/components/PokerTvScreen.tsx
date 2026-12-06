@@ -126,7 +126,7 @@ function formatMonthTitle(monthStr: string): string {
 }
 
 export const PokerTvScreen: React.FC = () => {
-  const { pokerRankings, refreshPokerRankings, storageMode } = useCigarStore();
+  const { pokerRankings, pokerEntries, refreshPokerRankings, storageMode } = useCigarStore();
 
   const initialParams = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
@@ -192,6 +192,13 @@ export const PokerTvScreen: React.FC = () => {
     () => monthRankings.reduce((sum, r) => sum + r.gamesPlayed, 0),
     [monthRankings],
   );
+  const totalEvents = useMemo(() => {
+    const entriesForMonth = (pokerEntries ?? []).filter((e) => e.month === selectedMonth);
+    if (entriesForMonth.length > 0) {
+      return new Set(entriesForMonth.map((e) => e.sessionCode)).size;
+    }
+    return Math.floor(totalGames / 3);
+  }, [pokerEntries, selectedMonth, totalGames]);
 
   useEffect(() => {
     const el = listContainerRef.current;
@@ -415,8 +422,8 @@ export const PokerTvScreen: React.FC = () => {
       )}
 
       {/* Live Stats Summary Bar */}
-      <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-2 gap-4 mb-4 shrink-0">
-        <div className={`flex items-center justify-between px-6 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+      <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-4 mb-4 shrink-0">
+        <div className={`flex items-center justify-between px-5 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
             <p className="text-xs lg:text-sm font-semibold text-white/60">本月上榜玩家</p>
             <p className="text-2xl lg:text-4xl font-black text-white mt-0.5 tabular-nums">
@@ -428,7 +435,7 @@ export const PokerTvScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className={`flex items-center justify-between px-6 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+        <div className={`flex items-center justify-between px-5 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
             <p className="text-xs lg:text-sm font-semibold text-white/60">累计参赛人次</p>
             <p className="text-2xl lg:text-4xl font-black text-white mt-0.5 tabular-nums">
@@ -437,6 +444,18 @@ export const PokerTvScreen: React.FC = () => {
           </div>
           <div className={`w-11 h-11 rounded-xl border flex items-center justify-center ${theme.accentSoftBg}`}>
             <Flame className={`w-6 h-6 ${theme.accentText}`} />
+          </div>
+        </div>
+
+        <div className={`flex items-center justify-between px-5 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+          <div>
+            <p className="text-xs lg:text-sm font-semibold text-white/60">累计场次数量</p>
+            <p className="text-2xl lg:text-4xl font-black text-white mt-0.5 tabular-nums">
+              {totalEvents} <span className="text-base lg:text-xl font-bold text-white/70">场</span>
+            </p>
+          </div>
+          <div className={`w-11 h-11 rounded-xl border flex items-center justify-center ${theme.accentSoftBg}`}>
+            <Trophy className={`w-6 h-6 ${theme.accentText}`} />
           </div>
         </div>
       </section>

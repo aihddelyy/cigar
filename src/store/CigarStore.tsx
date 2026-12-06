@@ -16,6 +16,7 @@ import {
   MemberLedgerRecord,
   MemberTier,
   PaymentMethod,
+  PokerEntryRecord,
   PokerRankingRecord,
   SaleOrder,
   SaleUnit,
@@ -36,6 +37,7 @@ interface PersistedState {
   heldOrders: HeldOrder[];
   staffList: StaffMember[];
   pokerRankings?: PokerRankingRecord[];
+  pokerEntries?: PokerEntryRecord[];
 }
 
 export interface CheckoutInput {
@@ -159,7 +161,9 @@ interface CigarStoreContextValue extends PersistedState {
   refreshPokerRankings: () => Promise<void>;
   upsertPokerRanking: (input: {
     month: string;
+    sessionCode?: string;
     playerName: string;
+    rankLabel?: string;
     points: number;
     mode: 'add' | 'set';
     gamesDelta?: number;
@@ -170,6 +174,7 @@ interface CigarStoreContextValue extends PersistedState {
     input: { playerName: string; points: number; gamesPlayed: number; note?: string },
   ) => Promise<{ ok: boolean; error?: string }>;
   deletePokerRanking: (id: string) => Promise<{ ok: boolean; error?: string }>;
+  deletePokerEntry: (entryId: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 const CigarStoreContext = createContext<CigarStoreContextValue | null>(null);
@@ -189,6 +194,7 @@ function loadLocalFallback(): PersistedState {
           heldOrders: parsed.heldOrders ?? [],
           staffList: parsed.staffList ?? INITIAL_STAFF,
           pokerRankings: parsed.pokerRankings ?? [],
+          pokerEntries: parsed.pokerEntries ?? [],
         };
       }
     }
@@ -204,6 +210,7 @@ function loadLocalFallback(): PersistedState {
     heldOrders: [],
     staffList: INITIAL_STAFF,
     pokerRankings: [],
+    pokerEntries: [],
   };
 }
 
@@ -1146,8 +1153,12 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const refreshPokerRankings = useCallback(async () => {
     if (storageMode !== 'd1') return;
     try {
-      const res = await apiJson<{ rankings: PokerRankingRecord[] }>('/api/poker');
-      setState((prev) => ({ ...prev, pokerRankings: res.rankings }));
+      const res = await apiJson<{ rankings: PokerRankingRecord[]; entries?: PokerEntryRecord[] }>('/api/poker');
+      setState((prev) => ({
+        ...prev,
+        pokerRankings: res.rankings,
+        pokerEntries: res.entries ?? prev.pokerEntries ?? [],
+      }));
     } catch {
       // ignore transient TV polling error
     }
@@ -1155,7 +1166,9 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const upsertPokerRanking = async (input: {
     month: string;
+    sessionCode?: string;
     playerName: string;
+    rankLabel?: string;
     points: number;
     mode: 'add' | 'set';
     gamesDelta?: number;
@@ -1183,10 +1196,25 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const playerName = input.playerName.trim();
       if (!month || !playerName) return { ok: false, error: '请填写月份和玩家姓名' };
       const nowIso = new Date().toISOString();
+      const now = new Date();
+      const defaultCode = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}01`;
+      const sessionCode = input.sessionCode?.trim() || defaultCode;
       const gamesDelta = input.gamesDelta ?? 1;
 
       setState((prev) => {
         const list = prev.pokerRankings ?? [];
+        const entry: PokerEntryRecord = {
+          id: `pke-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          month,
+          sessionCode,
+          playerName,
+          rankLabel: input.rankLabel?.trim() || undefined,
+          points: Number(input.points.toFixed(2)),
+          mode: input.mode,
+          note: input.note?.trim() || undefined,
+          createdAt: nowIso,
+        };
+        const nextEntries = [entry, ...(prev.pokerEntries ?? [])];
         const idx = list.findIndex((r) => r.month === month && r.playerName === playerName);
         if (idx >= 0) {
           const existing = list[idx];
@@ -1206,6 +1234,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           return {
             ...prev,
             pokerRankings: list.map((r, i) => (i === idx ? updated : r)),
+            pokerEntries: nextEntries,
           };
         }
         const created: PokerRankingRecord = {
@@ -1217,7 +1246,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           note: input.note?.trim() || undefined,
           updatedAt: nowIso,
         };
-        return { ...prev, pokerRankings: [created, ...list] };
+        return { ...prev, pokerRankings: [created, ...list], pokerEntries: nextEntries };
       });
       return { ok: true };
     } finally {
@@ -1277,11 +1306,51 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return { ok: true };
   };
 
+  const deletePokerEntry = async (entryId: string): Promise<{ ok: boolean; error?: string }> => {
+    if (storageMode === 'd1') {
+      try {
+        await apiJson(`/api/poker?entryId=${encodeURIComponent(entryId)}`, { method: 'DELETE' });
+        await refreshPokerRankings();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '撤销录入记录失败' };
+      }
+    }
+    setState((prev) => {
+      const entries = prev.pokerEntries ?? [];
+      const target = entries.find((e) => e.id === entryId);
+      let nextRankings = prev.pokerRankings ?? [];
+      if (target && target.mode !== 'set') {
+        nextRankings = nextRankings
+          .map((r) => {
+            if (r.month !== target.month || r.playerName !== target.playerName) return r;
+            const nextPoints = Number((r.points - target.points).toFixed(2));
+            const nextGames = r.gamesPlayed - 1;
+            if (nextGames <= 0 && nextPoints <= 0) return null;
+            return {
+              ...r,
+              points: nextPoints,
+              gamesPlayed: Math.max(1, nextGames),
+              updatedAt: new Date().toISOString(),
+            };
+          })
+          .filter((r): r is PokerRankingRecord => r !== null);
+      }
+      return {
+        ...prev,
+        pokerRankings: nextRankings,
+        pokerEntries: entries.filter((e) => e.id !== entryId),
+      };
+    });
+    return { ok: true };
+  };
+
   return (
     <CigarStoreContext.Provider
       value={{
         ...state,
         pokerRankings: state.pokerRankings ?? [],
+        pokerEntries: state.pokerEntries ?? [],
         isLoading,
         storageMode,
         currentStaffId,
@@ -1313,6 +1382,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         upsertPokerRanking,
         updatePokerRanking,
         deletePokerRanking,
+        deletePokerEntry,
       }}
     >
       {children}

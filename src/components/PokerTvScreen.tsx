@@ -22,7 +22,6 @@ interface TvThemeConfig {
   rowTop3Bg: string;
   scoreBarFrom: string;
   scoreBarTo: string;
-  showTop3Podium: boolean;
 }
 
 const YOUTUBE_LIVE_BACKGROUNDS = Array.from(
@@ -50,7 +49,6 @@ const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
     rowTop3Bg: 'bg-[#C9975B]/[0.08]',
     scoreBarFrom: '#C9975B',
     scoreBarTo: '#f3d19c',
-    showTop3Podium: false,
   },
   arena: {
     label: '热血赛事',
@@ -71,7 +69,6 @@ const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
     rowTop3Bg: 'bg-amber-600/[0.09]',
     scoreBarFrom: '#ef4444',
     scoreBarTo: '#fbbf24',
-    showTop3Podium: true,
   },
   emerald: {
     label: '翡翠赌桌',
@@ -92,7 +89,6 @@ const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
     rowTop3Bg: 'bg-[#d4af37]/[0.09]',
     scoreBarFrom: '#10b981',
     scoreBarTo: '#e5c158',
-    showTop3Podium: false,
   },
   cinema: {
     label: '极简巨幕',
@@ -113,7 +109,6 @@ const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
     rowTop3Bg: 'bg-white/[0.03]',
     scoreBarFrom: '#f5c469',
     scoreBarTo: '#ffffff',
-    showTop3Podium: false,
   },
 };
 
@@ -364,8 +359,8 @@ export const PokerTvScreen: React.FC = () => {
         </div>
       </header>
 
-      {/* Top 3 Podium Cards (for 'arena'热血赛事版) */}
-      {theme.showTop3Podium && top3.length > 0 && (
+      {/* Top 3 Podium Cards (Unified across all themes) */}
+      {top3.length > 0 && (
         <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-4 mb-4 shrink-0">
           {top3.map((p, idx) => {
             const medalColors = [

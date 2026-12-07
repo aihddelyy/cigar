@@ -271,9 +271,29 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     let active = true;
     (async () => {
       try {
-        await refreshFromD1();
+        const path = window.location.pathname.replace(/\/+$/, '');
+        const isStandaloneBoard =
+          path === '/tv' || path === '/top' || new URLSearchParams(window.location.search).get('tv') === '1';
+
+        if (isStandaloneBoard) {
+          const res = await apiJson<{
+            rankings: PokerRankingRecord[];
+            entries?: PokerEntryRecord[];
+            settings?: PokerRewardSettings[];
+          }>('/api/poker');
+          if (!active) return;
+          setState((prev) => ({
+            ...prev,
+            pokerRankings: res.rankings,
+            pokerEntries: res.entries ?? prev.pokerEntries ?? [],
+            pokerSettings: res.settings ?? prev.pokerSettings ?? [],
+          }));
+          setStorageMode('d1');
+        } else {
+          await refreshFromD1();
+        }
       } catch {
-        // If /api/bootstrap is not running (e.g. plain Vite dev without wrangler), stay on local fallback
+        // If API is not running (e.g. plain Vite dev without wrangler), stay on local fallback
         if (active) setStorageMode('local');
       } finally {
         if (active) setIsLoading(false);

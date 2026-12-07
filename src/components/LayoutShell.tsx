@@ -35,6 +35,7 @@ const MOBILE_NAV: { id: NavTab; label: string; icon: React.ComponentType<{ class
   { id: 'stockin', label: '入库', icon: ArchiveRestore },
   { id: 'inventory', label: '库存', icon: Boxes },
   { id: 'members', label: '会员', icon: Crown },
+  { id: 'poker', label: '排行', icon: Trophy },
 ];
 
 export const LayoutShell: React.FC<LayoutShellProps> = ({ activeTab, onChangeTab, children }) => {
@@ -206,7 +207,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ activeTab, onChangeTab
       <main className="flex-1 lg:pl-64 pb-20 lg:pb-0 min-w-0">{children}</main>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-cedar/95 backdrop-blur-md border-t border-brass/15 px-2 py-1.5 grid grid-cols-4 gap-1">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-cedar/95 backdrop-blur-md border-t border-brass/15 px-2 py-1.5 grid grid-cols-5 gap-1">
         {MOBILE_NAV.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;

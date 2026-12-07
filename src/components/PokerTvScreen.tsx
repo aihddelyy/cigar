@@ -270,10 +270,10 @@ export const PokerTvScreen: React.FC = () => {
 
   return (
     <div
-      className={`relative h-[100dvh] ${theme.rootBg} flex flex-col px-6 py-2.5 lg:px-10 lg:py-3 overflow-hidden select-none transition-colors duration-500`}
+      className={`relative min-h-[100dvh] lg:h-[100dvh] ${theme.rootBg} flex flex-col px-3 py-3 sm:px-6 lg:px-10 lg:py-3 overflow-y-auto lg:overflow-hidden select-none transition-colors duration-500`}
     >
       {/* YouTube Live Poker Stream Rotating Background Photos (Active + Next Preload) */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
         {[bgIndex, (bgIndex + 1) % YOUTUBE_LIVE_BACKGROUNDS.length].map((idx) => (
           <img
             key={YOUTUBE_LIVE_BACKGROUNDS[idx]}
@@ -289,7 +289,7 @@ export const PokerTvScreen: React.FC = () => {
       </div>
 
       {/* Ambient Spotlight */}
-      <div className="pointer-events-none absolute inset-0" style={{ background: theme.spotlight }} />
+      <div className="pointer-events-none fixed inset-0" style={{ background: theme.spotlight }} />
 
       {/* Subtle Suit Watermarks */}
       {styleKey !== 'cinema' && (
@@ -330,12 +330,12 @@ export const PokerTvScreen: React.FC = () => {
           </span>
         </div>
 
-        <h1 className="text-3xl lg:text-5xl font-black tracking-wide text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] leading-tight">
+        <h1 className="text-2xl sm:text-3xl lg:text-5xl font-black tracking-wide text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] leading-tight">
           {formatMonthTitle(selectedMonth)} 德州扑克积分荣誉榜
         </h1>
 
         {/* Centered Controls & Live Clock Bar */}
-        <div className="flex flex-wrap items-center justify-center gap-3 mt-0.5">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mt-0.5">
           <div className={`inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl border ${theme.cardBg} ${theme.cardBorder}`}>
             <span className="text-lg lg:text-2xl font-mono font-black tracking-wider text-white tabular-nums leading-none">
               {clockStr}
@@ -389,7 +389,7 @@ export const PokerTvScreen: React.FC = () => {
 
       {/* Top 3 Podium Cards (Gold / Silver / Bronze across all themes) */}
       {top3.length > 0 && (
-        <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-3 mb-2.5 shrink-0">
+        <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-1 sm:grid-cols-3 gap-2.5 lg:gap-3 mb-2.5 shrink-0">
           {top3.map((p, idx) => {
             const podiumStyles = [
               {
@@ -444,55 +444,55 @@ export const PokerTvScreen: React.FC = () => {
       )}
 
       {/* Live Stats Summary Bar */}
-      <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-3 mb-2.5 shrink-0">
-        <div className={`flex items-center justify-between px-4 py-2 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+      <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-2 lg:gap-3 mb-2.5 shrink-0">
+        <div className={`flex items-center justify-between px-2.5 sm:px-4 py-2 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
-            <p className="text-xs font-semibold text-white/60">本月上榜玩家</p>
-            <p className="text-xl lg:text-2xl font-black text-white mt-0.5 tabular-nums">
-              {monthRankings.length} <span className="text-sm lg:text-base font-bold text-white/70">位</span>
+            <p className="text-[11px] sm:text-xs font-semibold text-white/60">本月上榜玩家</p>
+            <p className="text-lg sm:text-xl lg:text-2xl font-black text-white mt-0.5 tabular-nums">
+              {monthRankings.length} <span className="text-xs sm:text-sm lg:text-base font-bold text-white/70">位</span>
             </p>
           </div>
-          <div className={`w-9 h-9 rounded-lg border flex items-center justify-center ${theme.accentSoftBg}`}>
+          <div className={`hidden sm:flex w-9 h-9 rounded-lg border items-center justify-center ${theme.accentSoftBg}`}>
             <Users className={`w-5 h-5 ${theme.accentText}`} />
           </div>
         </div>
 
-        <div className={`flex items-center justify-between px-4 py-2 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+        <div className={`flex items-center justify-between px-2.5 sm:px-4 py-2 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
-            <p className="text-xs font-semibold text-white/60">累计入圈人次</p>
-            <p className="text-xl lg:text-2xl font-black text-white mt-0.5 tabular-nums">
-              {totalGames} <span className="text-sm lg:text-base font-bold text-white/70">人次</span>
+            <p className="text-[11px] sm:text-xs font-semibold text-white/60">累计入圈人次</p>
+            <p className="text-lg sm:text-xl lg:text-2xl font-black text-white mt-0.5 tabular-nums">
+              {totalGames} <span className="text-xs sm:text-sm lg:text-base font-bold text-white/70">人次</span>
             </p>
           </div>
-          <div className={`w-9 h-9 rounded-lg border flex items-center justify-center ${theme.accentSoftBg}`}>
+          <div className={`hidden sm:flex w-9 h-9 rounded-lg border items-center justify-center ${theme.accentSoftBg}`}>
             <Flame className={`w-5 h-5 ${theme.accentText}`} />
           </div>
         </div>
 
-        <div className={`flex items-center justify-between px-4 py-2 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+        <div className={`flex items-center justify-between px-2.5 sm:px-4 py-2 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
-            <p className="text-xs font-semibold text-white/60">累计场次数量</p>
-            <p className="text-xl lg:text-2xl font-black text-white mt-0.5 tabular-nums">
-              {totalEvents} <span className="text-sm lg:text-base font-bold text-white/70">场</span>
+            <p className="text-[11px] sm:text-xs font-semibold text-white/60">累计场次数量</p>
+            <p className="text-lg sm:text-xl lg:text-2xl font-black text-white mt-0.5 tabular-nums">
+              {totalEvents} <span className="text-xs sm:text-sm lg:text-base font-bold text-white/70">场</span>
             </p>
           </div>
-          <div className={`w-9 h-9 rounded-lg border flex items-center justify-center ${theme.accentSoftBg}`}>
+          <div className={`hidden sm:flex w-9 h-9 rounded-lg border items-center justify-center ${theme.accentSoftBg}`}>
             <Trophy className={`w-5 h-5 ${theme.accentText}`} />
           </div>
         </div>
       </section>
 
-      {/* One-Player-Per-Row 65-inch TV Leaderboard */}
+      {/* One-Player-Per-Row 65-inch TV & Mobile Responsive Leaderboard */}
       <main
-        className={`relative z-10 max-w-6xl w-full mx-auto flex-1 min-h-0 flex flex-col rounded-2xl border shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden ${theme.cardBg} ${theme.cardBorder}`}
+        className={`relative z-10 max-w-6xl w-full mx-auto lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl border shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden ${theme.cardBg} ${theme.cardBorder}`}
       >
         <div
-          className={`grid grid-cols-12 items-center px-8 lg:px-12 py-2 bg-black/45 border-b text-xs lg:text-base font-extrabold tracking-widest shrink-0 ${theme.headerBorder} ${theme.accentText}`}
+          className={`grid grid-cols-12 items-center px-3 sm:px-8 lg:px-12 py-2 bg-black/45 border-b text-[11px] sm:text-xs lg:text-base font-extrabold tracking-widest shrink-0 ${theme.headerBorder} ${theme.accentText}`}
         >
           <div className="col-span-2 text-left">名次</div>
-          <div className="col-span-6 text-center">玩家姓名</div>
-          <div className="col-span-2 text-center">参赛场次</div>
-          <div className="col-span-2 text-right">积分</div>
+          <div className="col-span-5 sm:col-span-6 text-center">玩家姓名</div>
+          <div className="col-span-2 text-center">场次</div>
+          <div className="col-span-3 sm:col-span-2 text-right">积分</div>
         </div>
 
         {monthRankings.length === 0 ? (
@@ -516,7 +516,7 @@ export const PokerTvScreen: React.FC = () => {
               return (
                 <div
                   key={player.id}
-                  className={`grid grid-cols-12 items-center px-8 lg:px-12 py-2 lg:py-2.5 transition-colors ${
+                  className={`grid grid-cols-12 items-center px-3 sm:px-8 lg:px-12 py-2.5 lg:py-2.5 transition-colors ${
                     isTop1
                       ? theme.rowTop1Bg
                       : isTop2
@@ -529,22 +529,22 @@ export const PokerTvScreen: React.FC = () => {
                   <div className="col-span-2 flex items-center">
                     {isTop1 ? (
                       <div
-                        className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl text-black font-black text-lg lg:text-xl flex items-center justify-center shadow-lg"
+                        className="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-xl text-black font-black text-base sm:text-lg lg:text-xl flex items-center justify-center shadow-lg"
                         style={{ backgroundColor: theme.accentHex }}
                       >
-                        <Crown className="w-5 h-5 lg:w-6 lg:h-6" />
+                        <Crown className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6" />
                       </div>
                     ) : isTop2 ? (
-                      <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-zinc-100 to-zinc-400 text-black font-black text-lg lg:text-xl flex items-center justify-center shadow-md">
-                        <Medal className="w-5 h-5 lg:w-6 lg:h-6" />
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-zinc-100 to-zinc-400 text-black font-black text-base sm:text-lg lg:text-xl flex items-center justify-center shadow-md">
+                        <Medal className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6" />
                       </div>
                     ) : isTop3 ? (
-                      <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-amber-600 to-amber-800 text-white font-black text-lg lg:text-xl flex items-center justify-center shadow-md">
-                        <Award className="w-5 h-5 lg:w-6 lg:h-6" />
+                      <div className="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-amber-600 to-amber-800 text-white font-black text-base sm:text-lg lg:text-xl flex items-center justify-center shadow-md">
+                        <Award className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6" />
                       </div>
                     ) : (
                       <div
-                        className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-black/40 border font-black text-lg lg:text-xl flex items-center justify-center tabular-nums ${theme.cardBorder} ${theme.accentText}`}
+                        className={`w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-xl bg-black/40 border font-black text-sm sm:text-lg lg:text-xl flex items-center justify-center tabular-nums ${theme.cardBorder} ${theme.accentText}`}
                       >
                         {rank}
                       </div>
@@ -552,20 +552,20 @@ export const PokerTvScreen: React.FC = () => {
                   </div>
 
                   {/* Centered Player Name (No TOP 1 badge, aligned across all rows) */}
-                  <div className="col-span-6 text-center px-4">
+                  <div className="col-span-5 sm:col-span-6 text-center px-1.5 sm:px-4">
                     <span
                       className={`block truncate tracking-wide ${
                         isTop1
                           ? styleKey === 'cinema'
-                            ? 'text-2xl lg:text-4xl font-black text-white'
-                            : 'text-2xl lg:text-3xl font-black text-white'
+                            ? 'text-lg sm:text-2xl lg:text-4xl font-black text-white'
+                            : 'text-lg sm:text-2xl lg:text-3xl font-black text-white'
                           : isTop2 || isTop3
                           ? styleKey === 'cinema'
-                            ? 'text-2xl lg:text-3xl font-black text-white'
-                            : 'text-xl lg:text-3xl font-black text-white'
+                            ? 'text-base sm:text-2xl lg:text-3xl font-black text-white'
+                            : 'text-base sm:text-xl lg:text-3xl font-black text-white'
                           : styleKey === 'cinema'
-                          ? 'text-2xl lg:text-3xl font-bold text-white/90'
-                          : 'text-xl lg:text-2xl font-bold text-white/90'
+                          ? 'text-base sm:text-2xl lg:text-3xl font-bold text-white/90'
+                          : 'text-base sm:text-xl lg:text-2xl font-bold text-white/90'
                       }`}
                     >
                       {player.playerName}
@@ -574,27 +574,27 @@ export const PokerTvScreen: React.FC = () => {
 
                   <div className="col-span-2 flex justify-center">
                     <span
-                      className={`px-3.5 py-1 rounded-full bg-black/40 border text-sm lg:text-base font-bold text-white/85 tabular-nums ${theme.cardBorder}`}
+                      className={`px-2 sm:px-3.5 py-0.5 sm:py-1 rounded-full bg-black/40 border text-xs sm:text-sm lg:text-base font-bold text-white/85 tabular-nums ${theme.cardBorder}`}
                     >
                       {player.gamesPlayed} 场
                     </span>
                   </div>
 
-                  <div className="col-span-2 flex flex-col items-end">
+                  <div className="col-span-3 sm:col-span-2 flex flex-col items-end">
                     <span
                       className={`font-black tabular-nums leading-none ${
                         isTop1
                           ? styleKey === 'cinema'
-                            ? 'text-2xl lg:text-4xl'
-                            : 'text-2xl lg:text-3xl'
+                            ? 'text-lg sm:text-2xl lg:text-4xl'
+                            : 'text-lg sm:text-2xl lg:text-3xl'
                           : styleKey === 'cinema'
-                          ? 'text-2xl lg:text-3xl'
-                          : 'text-xl lg:text-2xl'
+                          ? 'text-base sm:text-2xl lg:text-3xl'
+                          : 'text-base sm:text-xl lg:text-2xl'
                       } ${theme.accentText}`}
                     >
                       {player.points.toLocaleString()}
                     </span>
-                    <div className="w-24 lg:w-28 h-1 rounded-full bg-black/50 overflow-hidden mt-1.5">
+                    <div className="w-16 sm:w-24 lg:w-28 h-1 rounded-full bg-black/50 overflow-hidden mt-1 sm:mt-1.5">
                       <div
                         className="h-full rounded-full"
                         style={{
@@ -615,13 +615,13 @@ export const PokerTvScreen: React.FC = () => {
                   {top3.map((player, idx) => renderPlayerRow(player, idx + 1))}
                 </div>
 
-                {/* Auto-Scrolling Remaining Players (Rank 4+) */}
+                {/* Auto-Scrolling Remaining Players (Rank 4+ on TV, natural scroll on Mobile) */}
                 {restRankings.length > 0 && (
                   <div
                     ref={listContainerRef}
                     onMouseEnter={() => setIsPaused(true)}
                     onMouseLeave={() => setIsPaused(false)}
-                    className="flex-1 min-h-0 overflow-y-auto divide-y divide-white/10 scrollbar-none"
+                    className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto divide-y divide-white/10 scrollbar-none"
                   >
                     {restRankings.map((player, idx) => renderPlayerRow(player, idx + 4))}
                   </div>

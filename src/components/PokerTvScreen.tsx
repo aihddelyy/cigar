@@ -200,9 +200,11 @@ export const PokerTvScreen: React.FC = () => {
     return Math.floor(totalGames / 3);
   }, [pokerEntries, selectedMonth, totalGames]);
 
+  const restRankings = useMemo(() => monthRankings.slice(3), [monthRankings]);
+
   useEffect(() => {
     const el = listContainerRef.current;
-    if (!el || monthRankings.length === 0) return;
+    if (!el || restRankings.length === 0) return;
 
     let pauseUntil = Date.now() + 2000;
     let direction: 'down' | 'reset_wait' = 'down';
@@ -228,7 +230,7 @@ export const PokerTvScreen: React.FC = () => {
     }, 35);
 
     return () => clearInterval(timer);
-  }, [monthRankings, isPaused]);
+  }, [restRankings, isPaused]);
 
   const handleManualRefresh = async () => {
     setIsRefreshing(true);
@@ -484,14 +486,8 @@ export const PokerTvScreen: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div
-            ref={listContainerRef}
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-            className="flex-1 min-h-0 overflow-y-auto divide-y divide-white/10 scrollbar-none"
-          >
-            {monthRankings.map((player, idx) => {
-              const rank = idx + 1;
+          (() => {
+            const renderPlayerRow = (player: (typeof monthRankings)[number], rank: number) => {
               const isTop1 = rank === 1;
               const isTop2 = rank === 2;
               const isTop3 = rank === 3;
@@ -590,8 +586,29 @@ export const PokerTvScreen: React.FC = () => {
                   </div>
                 </div>
               );
-            })}
-          </div>
+            };
+
+            return (
+              <>
+                {/* Fixed Top 3 Ranks (Do Not Scroll) */}
+                <div className="shrink-0 divide-y divide-white/10 border-b border-white/20">
+                  {top3.map((player, idx) => renderPlayerRow(player, idx + 1))}
+                </div>
+
+                {/* Auto-Scrolling Remaining Players (Rank 4+) */}
+                {restRankings.length > 0 && (
+                  <div
+                    ref={listContainerRef}
+                    onMouseEnter={() => setIsPaused(true)}
+                    onMouseLeave={() => setIsPaused(false)}
+                    className="flex-1 min-h-0 overflow-y-auto divide-y divide-white/10 scrollbar-none"
+                  >
+                    {restRankings.map((player, idx) => renderPlayerRow(player, idx + 4))}
+                  </div>
+                )}
+              </>
+            );
+          })()
         )}
 
         {monthRankings.length > 0 && (

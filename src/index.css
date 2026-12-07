@@ -58,3 +58,33 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(201, 151, 91, 0.4);
 }
+
+@keyframes poker-marquee-left {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes poker-marquee-right {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-poker-marquee-left {
+  display: flex;
+  width: max-content;
+  animation: poker-marquee-left 28s linear infinite;
+}
+
+.animate-poker-marquee-right {
+  display: flex;
+  width: max-content;
+  animation: poker-marquee-right 28s linear infinite;
+}

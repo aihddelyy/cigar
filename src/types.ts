@@ -33,6 +33,16 @@ export interface PokerEntryRecord {
   createdAt: string;
 }
 
+export interface PokerRewardSettings {
+  month: string;
+  reward1: string;
+  reward2: string;
+  reward3: string;
+  tickerDirection: 'left' | 'right';
+  tickerEnabled: boolean;
+  updatedAt: string;
+}
+
 export type StaffRole = 'admin' | 'cashier';
 
 export interface StaffMember {

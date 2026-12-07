@@ -1,14 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Copy,
   Download,
   Edit3,
+  Gift,
   Hash,
   History,
   MonitorPlay,
   Plus,
   RotateCcw,
+  Save,
   Trash2,
   Trophy,
   X,
@@ -61,11 +63,13 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
   const {
     pokerRankings,
     pokerEntries,
+    pokerSettings,
     members,
     upsertPokerRanking,
     updatePokerRanking,
     deletePokerRanking,
     deletePokerEntry,
+    savePokerSettings,
   } = useCigarStore();
 
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthStr());
@@ -78,6 +82,44 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
+
+  const [reward1, setReward1] = useState('');
+  const [reward2, setReward2] = useState('');
+  const [reward3, setReward3] = useState('');
+  const [tickerDirection, setTickerDirection] = useState<'left' | 'right'>('left');
+  const [tickerEnabled, setTickerEnabled] = useState(true);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsFeedback, setSettingsFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    const current = (pokerSettings ?? []).find((s) => s.month === selectedMonth);
+    setReward1(current?.reward1 ?? '');
+    setReward2(current?.reward2 ?? '');
+    setReward3(current?.reward3 ?? '');
+    setTickerDirection(current?.tickerDirection ?? 'left');
+    setTickerEnabled(current ? current.tickerEnabled : true);
+    setSettingsFeedback(null);
+  }, [pokerSettings, selectedMonth]);
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingSettings) return;
+    setSavingSettings(true);
+    setSettingsFeedback(null);
+    try {
+      const res = await savePokerSettings({
+        month: selectedMonth,
+        reward1,
+        reward2,
+        reward3,
+        tickerDirection,
+        tickerEnabled,
+      });
+      setSettingsFeedback(res.ok ? '已保存，大屏将自动同步飞播条' : (res.error ?? '保存失败'));
+    } finally {
+      setSavingSettings(false);
+    }
+  };
 
   const [editTarget, setEditTarget] = useState<PokerRankingRecord | null>(null);
   const [editForm, setEditForm] = useState({
@@ -289,11 +331,12 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Score Entry Form */}
-        <form
-          onSubmit={handleSubmitScore}
-          className="lg:col-span-4 p-5 rounded-xl bg-cedar border border-brass/20 space-y-4 self-start"
-        >
+        {/* Left Column: Score Entry Form + Reward Ticker Settings */}
+        <div className="lg:col-span-4 space-y-6 self-start">
+          <form
+            onSubmit={handleSubmitScore}
+            className="p-5 rounded-xl bg-cedar border border-brass/20 space-y-4"
+          >
           <div className="flex items-center gap-2 text-sm font-semibold text-ivory pb-2 border-b border-brass/10">
             <Trophy className="w-4 h-4 text-brass" />
             <span>录入玩家积分 ({selectedMonth})</span>
@@ -487,6 +530,105 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
             <span className="font-mono text-brass break-all">{tvUrl}</span>
           </div>
         </form>
+
+          {/* Reward & Marquee Ticker Settings Card */}
+          <form
+            onSubmit={handleSaveSettings}
+            className="p-5 rounded-xl bg-cedar border border-brass/20 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-brass/10">
+              <div className="flex items-center gap-2 text-sm font-semibold text-ivory">
+                <Gift className="w-4 h-4 text-brass" />
+                <span>月度奖励与飞播条 ({selectedMonth})</span>
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-xs text-ash cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={tickerEnabled}
+                  onChange={(e) => setTickerEnabled(e.target.checked)}
+                  className="accent-brass cursor-pointer"
+                />
+                <span>开启飞播</span>
+              </label>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <div className="space-y-1">
+                <label className="block text-ash">🥇 第一名奖励</label>
+                <input
+                  type="text"
+                  value={reward1}
+                  onChange={(e) => setReward1(e.target.value)}
+                  placeholder="如：冠军奖杯 + 古巴雪茄礼盒"
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory focus:outline-none focus:border-brass"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-ash">🥈 第二名奖励</label>
+                <input
+                  type="text"
+                  value={reward2}
+                  onChange={(e) => setReward2(e.target.value)}
+                  placeholder="如：亚军精选雪茄 3 支"
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory focus:outline-none focus:border-brass"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-ash">🥉 第三名奖励</label>
+                <input
+                  type="text"
+                  value={reward3}
+                  onChange={(e) => setReward3(e.target.value)}
+                  placeholder="如：季军威士忌/特调饮品券"
+                  className="w-full px-3 py-2 rounded-lg bg-mahogany border border-brass/20 text-ivory focus:outline-none focus:border-brass"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs text-ash">大屏飞播滚动方向</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTickerDirection('left')}
+                  className={`py-2 rounded-lg text-xs font-medium border cursor-pointer ${
+                    tickerDirection === 'left'
+                      ? 'bg-brass text-espresso border-brass font-semibold'
+                      : 'bg-mahogany text-ash border-brass/15'
+                  }`}
+                >
+                  ← 向左滚动
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTickerDirection('right')}
+                  className={`py-2 rounded-lg text-xs font-medium border cursor-pointer ${
+                    tickerDirection === 'right'
+                      ? 'bg-brass text-espresso border-brass font-semibold'
+                      : 'bg-mahogany text-ash border-brass/15'
+                  }`}
+                >
+                  向右滚动 →
+                </button>
+              </div>
+            </div>
+
+            {settingsFeedback && (
+              <div className="p-2.5 rounded-lg bg-sage/15 border border-sage/35 text-xs text-sage">
+                {settingsFeedback}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={savingSettings}
+              className="w-full py-2.5 rounded-xl bg-mahogany hover:bg-brass/20 border border-brass/35 text-brass-light text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{savingSettings ? '保存中...' : '保存奖励设置'}</span>
+            </button>
+          </form>
+        </div>
 
         {/* Right: Monthly Leaderboard */}
         <div className="lg:col-span-8 rounded-xl bg-cedar border border-brass/15 overflow-hidden">

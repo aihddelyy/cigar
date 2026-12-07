@@ -18,6 +18,7 @@ import {
   PaymentMethod,
   PokerEntryRecord,
   PokerRankingRecord,
+  PokerRewardSettings,
   SaleOrder,
   SaleUnit,
   StaffMember,
@@ -38,6 +39,7 @@ interface PersistedState {
   staffList: StaffMember[];
   pokerRankings?: PokerRankingRecord[];
   pokerEntries?: PokerEntryRecord[];
+  pokerSettings?: PokerRewardSettings[];
 }
 
 export interface CheckoutInput {
@@ -175,6 +177,14 @@ interface CigarStoreContextValue extends PersistedState {
   ) => Promise<{ ok: boolean; error?: string }>;
   deletePokerRanking: (id: string) => Promise<{ ok: boolean; error?: string }>;
   deletePokerEntry: (entryId: string) => Promise<{ ok: boolean; error?: string }>;
+  savePokerSettings: (input: {
+    month: string;
+    reward1: string;
+    reward2: string;
+    reward3: string;
+    tickerDirection: 'left' | 'right';
+    tickerEnabled: boolean;
+  }) => Promise<{ ok: boolean; error?: string }>;
 }
 
 const CigarStoreContext = createContext<CigarStoreContextValue | null>(null);
@@ -195,6 +205,7 @@ function loadLocalFallback(): PersistedState {
           staffList: parsed.staffList ?? INITIAL_STAFF,
           pokerRankings: parsed.pokerRankings ?? [],
           pokerEntries: parsed.pokerEntries ?? [],
+          pokerSettings: parsed.pokerSettings ?? [],
         };
       }
     }
@@ -211,6 +222,7 @@ function loadLocalFallback(): PersistedState {
     staffList: INITIAL_STAFF,
     pokerRankings: [],
     pokerEntries: [],
+    pokerSettings: [],
   };
 }
 
@@ -1153,11 +1165,16 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const refreshPokerRankings = useCallback(async () => {
     if (storageMode !== 'd1') return;
     try {
-      const res = await apiJson<{ rankings: PokerRankingRecord[]; entries?: PokerEntryRecord[] }>('/api/poker');
+      const res = await apiJson<{
+        rankings: PokerRankingRecord[];
+        entries?: PokerEntryRecord[];
+        settings?: PokerRewardSettings[];
+      }>('/api/poker');
       setState((prev) => ({
         ...prev,
         pokerRankings: res.rankings,
         pokerEntries: res.entries ?? prev.pokerEntries ?? [],
+        pokerSettings: res.settings ?? prev.pokerSettings ?? [],
       }));
     } catch {
       // ignore transient TV polling error
@@ -1345,12 +1362,52 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return { ok: true };
   };
 
+  const savePokerSettings = async (input: {
+    month: string;
+    reward1: string;
+    reward2: string;
+    reward3: string;
+    tickerDirection: 'left' | 'right';
+    tickerEnabled: boolean;
+  }): Promise<{ ok: boolean; error?: string }> => {
+    if (storageMode === 'd1') {
+      try {
+        await apiJson('/api/poker', {
+          method: 'POST',
+          body: JSON.stringify({ type: 'settings', ...input }),
+        });
+        await refreshPokerRankings();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : '保存奖励设置失败' };
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const record: PokerRewardSettings = {
+      ...input,
+      updatedAt: nowIso,
+    };
+    setState((prev) => {
+      const list = prev.pokerSettings ?? [];
+      const exists = list.some((s) => s.month === input.month);
+      return {
+        ...prev,
+        pokerSettings: exists
+          ? list.map((s) => (s.month === input.month ? record : s))
+          : [record, ...list],
+      };
+    });
+    return { ok: true };
+  };
+
   return (
     <CigarStoreContext.Provider
       value={{
         ...state,
         pokerRankings: state.pokerRankings ?? [],
         pokerEntries: state.pokerEntries ?? [],
+        pokerSettings: state.pokerSettings ?? [],
         isLoading,
         storageMode,
         currentStaffId,
@@ -1383,6 +1440,7 @@ export const CigarStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         updatePokerRanking,
         deletePokerRanking,
         deletePokerEntry,
+        savePokerSettings,
       }}
     >
       {children}

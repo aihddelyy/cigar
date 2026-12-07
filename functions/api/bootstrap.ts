@@ -28,19 +28,41 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
         created_at TEXT NOT NULL
       )`,
     ).run();
+    await env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS poker_settings (
+        month TEXT PRIMARY KEY,
+        reward_1 TEXT NOT NULL DEFAULT '',
+        reward_2 TEXT NOT NULL DEFAULT '',
+        reward_3 TEXT NOT NULL DEFAULT '',
+        ticker_direction TEXT NOT NULL DEFAULT 'left',
+        ticker_enabled INTEGER NOT NULL DEFAULT 1,
+        updated_at TEXT NOT NULL
+      )`,
+    ).run();
 
-    const [productsRes, membersRes, staffRes, ordersRes, stockInRes, ledgerRes, heldRes, pokerRes, pokerEntriesRes] =
-      await Promise.all([
-        env.DB.prepare('SELECT * FROM products ORDER BY rowid ASC').all(),
-        env.DB.prepare('SELECT * FROM members ORDER BY created_at DESC').all(),
-        env.DB.prepare('SELECT * FROM staff ORDER BY created_at ASC').all(),
-        env.DB.prepare('SELECT * FROM sale_orders ORDER BY created_at DESC').all(),
-        env.DB.prepare('SELECT * FROM stock_in_records ORDER BY created_at DESC').all(),
-        env.DB.prepare('SELECT * FROM member_ledger_records ORDER BY created_at DESC').all(),
-        env.DB.prepare('SELECT * FROM held_orders ORDER BY created_at DESC').all(),
-        env.DB.prepare('SELECT * FROM poker_rankings ORDER BY month DESC, points DESC, updated_at ASC').all(),
-        env.DB.prepare('SELECT * FROM poker_entries ORDER BY created_at DESC LIMIT 200').all(),
-      ]);
+    const [
+      productsRes,
+      membersRes,
+      staffRes,
+      ordersRes,
+      stockInRes,
+      ledgerRes,
+      heldRes,
+      pokerRes,
+      pokerEntriesRes,
+      pokerSettingsRes,
+    ] = await Promise.all([
+      env.DB.prepare('SELECT * FROM products ORDER BY rowid ASC').all(),
+      env.DB.prepare('SELECT * FROM members ORDER BY created_at DESC').all(),
+      env.DB.prepare('SELECT * FROM staff ORDER BY created_at ASC').all(),
+      env.DB.prepare('SELECT * FROM sale_orders ORDER BY created_at DESC').all(),
+      env.DB.prepare('SELECT * FROM stock_in_records ORDER BY created_at DESC').all(),
+      env.DB.prepare('SELECT * FROM member_ledger_records ORDER BY created_at DESC').all(),
+      env.DB.prepare('SELECT * FROM held_orders ORDER BY created_at DESC').all(),
+      env.DB.prepare('SELECT * FROM poker_rankings ORDER BY month DESC, points DESC, updated_at ASC').all(),
+      env.DB.prepare('SELECT * FROM poker_entries ORDER BY created_at DESC LIMIT 200').all(),
+      env.DB.prepare('SELECT * FROM poker_settings ORDER BY updated_at DESC').all(),
+    ]);
 
     const products = (productsRes.results ?? []).map((r: Record<string, unknown>) => ({
       id: r.id,
@@ -162,6 +184,16 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       createdAt: r.created_at,
     }));
 
+    const pokerSettings = (pokerSettingsRes.results ?? []).map((r: Record<string, unknown>) => ({
+      month: String(r.month),
+      reward1: String(r.reward_1 || ''),
+      reward2: String(r.reward_2 || ''),
+      reward3: String(r.reward_3 || ''),
+      tickerDirection: r.ticker_direction === 'right' ? 'right' : 'left',
+      tickerEnabled: Number(r.ticker_enabled ?? 1) !== 0,
+      updatedAt: String(r.updated_at),
+    }));
+
     return jsonOk({
       products,
       members,
@@ -172,6 +204,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       heldOrders,
       pokerRankings,
       pokerEntries,
+      pokerSettings,
     });
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : '加载云端数据失败', 500);

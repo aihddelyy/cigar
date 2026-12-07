@@ -29,6 +29,19 @@ async function ensurePokerTable(db: D1Database): Promise<void> {
       )`,
     )
     .run();
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS poker_settings (
+        month TEXT PRIMARY KEY,
+        reward_1 TEXT NOT NULL DEFAULT '',
+        reward_2 TEXT NOT NULL DEFAULT '',
+        reward_3 TEXT NOT NULL DEFAULT '',
+        ticker_direction TEXT NOT NULL DEFAULT 'left',
+        ticker_enabled INTEGER NOT NULL DEFAULT 1,
+        updated_at TEXT NOT NULL
+      )`,
+    )
+    .run();
 }
 
 function mapRow(r: Record<string, unknown>) {
@@ -57,13 +70,25 @@ function mapEntryRow(r: Record<string, unknown>) {
   };
 }
 
+function mapSettingRow(r: Record<string, unknown>) {
+  return {
+    month: String(r.month),
+    reward1: String(r.reward_1 || ''),
+    reward2: String(r.reward_2 || ''),
+    reward3: String(r.reward_3 || ''),
+    tickerDirection: r.ticker_direction === 'right' ? 'right' : 'left',
+    tickerEnabled: Number(r.ticker_enabled ?? 1) !== 0,
+    updatedAt: String(r.updated_at),
+  };
+}
+
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   try {
     await ensurePokerTable(env.DB);
     const url = new URL(request.url);
     const month = url.searchParams.get('month');
 
-    const [res, entriesRes] = month
+    const [res, entriesRes, settingsRes] = month
       ? await Promise.all([
           env.DB.prepare(
             'SELECT * FROM poker_rankings WHERE month = ? ORDER BY points DESC, updated_at ASC',
@@ -75,6 +100,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
           )
             .bind(month)
             .all(),
+          env.DB.prepare('SELECT * FROM poker_settings WHERE month = ?').bind(month).all(),
         ])
       : await Promise.all([
           env.DB.prepare(
@@ -83,11 +109,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
           env.DB.prepare(
             'SELECT * FROM poker_entries ORDER BY created_at DESC LIMIT 200',
           ).all(),
+          env.DB.prepare('SELECT * FROM poker_settings ORDER BY updated_at DESC').all(),
         ]);
 
     return jsonOk({
       rankings: (res.results ?? []).map((r) => mapRow(r as Record<string, unknown>)),
       entries: (entriesRes.results ?? []).map((r) => mapEntryRow(r as Record<string, unknown>)),
+      settings: (settingsRes.results ?? []).map((r) => mapSettingRow(r as Record<string, unknown>)),
     });
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : '加载德扑排行榜失败', 500);
@@ -98,6 +126,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   try {
     await ensurePokerTable(env.DB);
     const body = (await request.json()) as {
+      type?: 'score' | 'settings';
       month?: string;
       sessionCode?: string;
       playerName?: string;
@@ -106,7 +135,48 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       mode?: 'add' | 'set';
       gamesDelta?: number;
       note?: string;
+      reward1?: string;
+      reward2?: string;
+      reward3?: string;
+      tickerDirection?: 'left' | 'right';
+      tickerEnabled?: boolean;
     };
+
+    if (body.type === 'settings') {
+      const month = body.month?.trim();
+      if (!month || !/^\d{4}-\d{2}$/.test(month)) {
+        return jsonError('请选择有效的月份（YYYY-MM）');
+      }
+      const nowIso = new Date().toISOString();
+      const dir = body.tickerDirection === 'right' ? 'right' : 'left';
+      const enabled = body.tickerEnabled === false ? 0 : 1;
+      await env.DB.prepare(
+        `INSERT INTO poker_settings (month, reward_1, reward_2, reward_3, ticker_direction, ticker_enabled, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(month) DO UPDATE SET
+           reward_1 = excluded.reward_1,
+           reward_2 = excluded.reward_2,
+           reward_3 = excluded.reward_3,
+           ticker_direction = excluded.ticker_direction,
+           ticker_enabled = excluded.ticker_enabled,
+           updated_at = excluded.updated_at`,
+      )
+        .bind(
+          month,
+          (body.reward1 ?? '').trim(),
+          (body.reward2 ?? '').trim(),
+          (body.reward3 ?? '').trim(),
+          dir,
+          enabled,
+          nowIso,
+        )
+        .run();
+
+      const saved = await env.DB.prepare('SELECT * FROM poker_settings WHERE month = ?')
+        .bind(month)
+        .first<Record<string, unknown>>();
+      return jsonOk({ setting: mapSettingRow(saved!) });
+    }
 
     const month = body.month?.trim();
     const playerName = body.playerName?.trim();

@@ -126,7 +126,7 @@ function formatMonthTitle(monthStr: string): string {
 }
 
 export const PokerTvScreen: React.FC = () => {
-  const { pokerRankings, pokerEntries, refreshPokerRankings, storageMode } = useCigarStore();
+  const { pokerRankings, pokerEntries, pokerSettings, refreshPokerRankings, storageMode } = useCigarStore();
 
   const initialParams = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
@@ -201,6 +201,26 @@ export const PokerTvScreen: React.FC = () => {
   }, [pokerEntries, selectedMonth, totalGames]);
 
   const restRankings = useMemo(() => monthRankings.slice(3), [monthRankings]);
+
+  const rewardSetting = useMemo(
+    () => (pokerSettings ?? []).find((s) => s.month === selectedMonth),
+    [pokerSettings, selectedMonth],
+  );
+  const tickerEnabled = rewardSetting ? rewardSetting.tickerEnabled : true;
+  const tickerDirection = rewardSetting?.tickerDirection === 'right' ? 'right' : 'left';
+  const rewardItems = useMemo(() => {
+    const items: { badge: string; text: string; tone: string }[] = [];
+    if (rewardSetting?.reward1?.trim()) {
+      items.push({ badge: '🥇 第一名奖励', text: rewardSetting.reward1.trim(), tone: 'text-[#fde047]' });
+    }
+    if (rewardSetting?.reward2?.trim()) {
+      items.push({ badge: '🥈 第二名奖励', text: rewardSetting.reward2.trim(), tone: 'text-slate-200' });
+    }
+    if (rewardSetting?.reward3?.trim()) {
+      items.push({ badge: '🥉 第三名奖励', text: rewardSetting.reward3.trim(), tone: 'text-amber-400' });
+    }
+    return items;
+  }, [rewardSetting]);
 
   useEffect(() => {
     const el = listContainerRef.current;
@@ -613,13 +633,54 @@ export const PokerTvScreen: React.FC = () => {
 
         {monthRankings.length > 0 && (
           <div
-            className={`px-8 py-2 bg-black/55 border-t flex items-center justify-between text-xs lg:text-sm shrink-0 ${theme.headerBorder} ${theme.accentText}`}
+            className={`px-8 py-1.5 bg-black/55 border-t flex items-center justify-between text-xs shrink-0 ${theme.headerBorder} ${theme.accentText}`}
           >
             <span>♠ ♥ ♣ ♦ 荣耀积分 · 每 30 秒自动同步最新战绩</span>
             <span>当前风格：{theme.label} · 共 {monthRankings.length} 位上榜玩家</span>
           </div>
         )}
       </main>
+
+      {/* Bottom Reward Marquee Ticker */}
+      {tickerEnabled && (
+        <footer
+          className={`relative z-10 max-w-6xl w-full mx-auto mt-2.5 rounded-xl border overflow-hidden flex items-center shrink-0 shadow-lg ${theme.cardBg} ${theme.cardBorder}`}
+        >
+          <div
+            className="px-4 py-2 text-xs lg:text-sm font-black text-black flex items-center gap-1.5 shrink-0 z-10"
+            style={{ backgroundColor: theme.accentHex }}
+          >
+            <Trophy className="w-4 h-4" />
+            <span>本月奖励</span>
+          </div>
+          <div className="flex-1 overflow-hidden py-2">
+            <div
+              className={
+                tickerDirection === 'right'
+                  ? 'animate-poker-marquee-right'
+                  : 'animate-poker-marquee-left'
+              }
+            >
+              {[0, 1].map((dupIdx) => (
+                <div key={dupIdx} className="flex items-center gap-10 pr-10 whitespace-nowrap text-sm lg:text-base font-bold">
+                  {rewardItems.length > 0 ? (
+                    rewardItems.map((item) => (
+                      <span key={`${dupIdx}-${item.badge}`} className="inline-flex items-center gap-2">
+                        <span className={item.tone}>{item.badge}：</span>
+                        <span className="text-white">{item.text}</span>
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-white/85">
+                      🏆 {formatMonthTitle(selectedMonth)} 冠亚季军专属奖励火热争夺中，敬请在后台「月度奖励与飞播条」设置具体奖品 · ♠ ♥ ♣ ♦ 祝各位牌手好运连连！
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </footer>
+      )}
     </div>
   );
 };

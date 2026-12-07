@@ -15,7 +15,7 @@ import { NavTab } from './types';
 function checkIsTvRoute(): boolean {
   try {
     const path = window.location.pathname.replace(/\/+$/, '');
-    if (path === '/tv') return true;
+    if (path === '/tv' || path === '/top') return true;
     return new URLSearchParams(window.location.search).get('tv') === '1';
   } catch {
     return false;

@@ -157,6 +157,14 @@ export const PokerTvScreen: React.FC = () => {
   };
 
   useEffect(() => {
+    const prevTitle = document.title;
+    document.title = 'U茄德扑酒馆积分荣誉榜';
+    return () => {
+      document.title = prevTitle;
+    };
+  }, []);
+
+  useEffect(() => {
     const timer = setInterval(() => setNowClock(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
@@ -322,7 +330,7 @@ export const PokerTvScreen: React.FC = () => {
             />
           </div>
           <span className={`text-sm lg:text-base font-extrabold tracking-[0.2em] uppercase ${theme.accentText}`}>
-            U茄德扑酒馆 · TEXAS HOLD&apos;EM CHAMPIONSHIP
+            {formatMonthTitle(selectedMonth)} · TEXAS HOLD&apos;EM CHAMPIONSHIP
           </span>
           <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-bold ${theme.accentSoftBg}`}>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -331,7 +339,7 @@ export const PokerTvScreen: React.FC = () => {
         </div>
 
         <h1 className="text-2xl sm:text-3xl lg:text-5xl font-black tracking-wide text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] leading-tight">
-          {formatMonthTitle(selectedMonth)} 德州扑克积分荣誉榜
+          U茄德扑酒馆积分荣誉榜
         </h1>
 
         {/* Centered Controls & Live Clock Bar */}

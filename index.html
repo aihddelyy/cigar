@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>U茄德扑酒馆 · 进销存与收银系统</title>
+    <script>
+      (function () {
+        var p = location.pathname.replace(/\/+$/, '');
+        if (p === '/tv' || p === '/top' || location.search.indexOf('tv=1') !== -1) {
+          document.title = 'U茄德扑酒馆积分荣誉榜';
+        }
+      })();
+    </script>
   </head>
   <body class="bg-[#110E0C] text-[#F5EFE6] antialiased selection:bg-[#C9975B]/30 selection:text-[#F5EFE6]">
     <div id="root"></div>

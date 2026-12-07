@@ -43,7 +43,9 @@ const MainRouter: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-[100dvh] bg-espresso text-ivory flex items-center justify-center">
-        <div className="text-sm text-brass tracking-wider">正在连接云端数据库...</div>
+        <div className="text-sm text-brass tracking-wider">
+          {isTvMode ? '正在加载 U茄德扑酒馆积分荣誉榜...' : '正在连接云端数据库...'}
+        </div>
       </div>
     );
   }

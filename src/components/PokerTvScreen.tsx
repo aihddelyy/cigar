@@ -71,7 +71,7 @@ const TV_THEMES: Record<TvStyleKey, TvThemeConfig> = {
     scoreBarTo: '#fbbf24',
   },
   emerald: {
-    label: '翡翠赌桌',
+    label: '翡翠牌桌',
     desc: '经典祖母绿呢绒 · 镶金牌桌',
     rootBg: 'bg-[#071e15] text-[#f4f7f5]',
     spotlight:
@@ -248,7 +248,7 @@ export const PokerTvScreen: React.FC = () => {
 
   return (
     <div
-      className={`relative h-[100dvh] ${theme.rootBg} flex flex-col px-6 py-4 lg:px-12 lg:py-6 overflow-hidden select-none transition-colors duration-500`}
+      className={`relative h-[100dvh] ${theme.rootBg} flex flex-col px-6 py-2.5 lg:px-10 lg:py-3 overflow-hidden select-none transition-colors duration-500`}
     >
       {/* YouTube Live Poker Stream Rotating Background Photos (Active + Next Preload) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -283,55 +283,55 @@ export const PokerTvScreen: React.FC = () => {
 
       {/* 1. Centered Championship Header */}
       <header
-        className={`relative z-10 max-w-6xl w-full mx-auto flex flex-col items-center text-center gap-3 pb-4 mb-4 border-b ${theme.headerBorder} shrink-0`}
+        className={`relative z-10 max-w-6xl w-full mx-auto flex flex-col items-center text-center gap-1.5 pb-2.5 mb-2.5 border-b ${theme.headerBorder} shrink-0`}
       >
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
           <div
-            className={`relative w-11 h-11 rounded-xl border flex items-center justify-center shadow-lg ${theme.accentSoftBg}`}
+            className={`relative w-8 h-8 rounded-lg border flex items-center justify-center shadow-lg ${theme.accentSoftBg}`}
           >
-            <Trophy className={`w-6 h-6 ${theme.accentText}`} />
+            <Trophy className={`w-4 h-4 ${theme.accentText}`} />
             <span
-              className="absolute -top-1 -right-1 w-3 h-3 rounded-full animate-ping opacity-75"
+              className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full animate-ping opacity-75"
               style={{ backgroundColor: theme.accentHex }}
             />
             <span
-              className="absolute -top-1 -right-1 w-3 h-3 rounded-full"
+              className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full"
               style={{ backgroundColor: theme.accentHex }}
             />
           </div>
-          <span className={`text-base lg:text-xl font-extrabold tracking-[0.22em] uppercase ${theme.accentText}`}>
+          <span className={`text-sm lg:text-base font-extrabold tracking-[0.2em] uppercase ${theme.accentText}`}>
             U茄德扑酒馆 · TEXAS HOLD&apos;EM CHAMPIONSHIP
           </span>
-          <span className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs lg:text-sm font-bold ${theme.accentSoftBg}`}>
+          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-bold ${theme.accentSoftBg}`}>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             {storageMode === 'd1' ? '云端实时同步 · 30s 自动刷新' : '本地演示模式'}
           </span>
         </div>
 
-        <h1 className="text-4xl lg:text-6xl xl:text-7xl font-black tracking-wide text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] leading-tight">
+        <h1 className="text-3xl lg:text-5xl font-black tracking-wide text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] leading-tight">
           {formatMonthTitle(selectedMonth)} 德州扑克积分荣誉榜
         </h1>
 
         {/* Centered Controls & Live Clock Bar */}
-        <div className="flex flex-wrap items-center justify-center gap-4 mt-1">
-          <div className={`inline-flex items-center gap-3 px-4 py-2 rounded-xl border ${theme.cardBg} ${theme.cardBorder}`}>
-            <span className="text-2xl lg:text-3xl font-mono font-black tracking-wider text-white tabular-nums leading-none">
+        <div className="flex flex-wrap items-center justify-center gap-3 mt-0.5">
+          <div className={`inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl border ${theme.cardBg} ${theme.cardBorder}`}>
+            <span className="text-lg lg:text-2xl font-mono font-black tracking-wider text-white tabular-nums leading-none">
               {clockStr}
             </span>
-            <span className="text-xs lg:text-sm text-white/65 font-mono tabular-nums border-l border-white/15 pl-3">
+            <span className="text-xs text-white/65 font-mono tabular-nums border-l border-white/15 pl-2.5">
               {dateStr} · 同步 {syncStr}
             </span>
           </div>
 
           <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${theme.cardBg} ${theme.cardBorder}`}>
-            <Palette className={`w-4 h-4 ml-1.5 mr-0.5 ${theme.accentText}`} />
+            <Palette className={`w-3.5 h-3.5 ml-1.5 mr-0.5 ${theme.accentText}`} />
             {(Object.keys(TV_THEMES) as TvStyleKey[]).map((key) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => handleStyleChange(key)}
                 title={TV_THEMES[key].desc}
-                className={`px-2.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
+                className={`px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   styleKey === key
                     ? 'text-black shadow-sm'
                     : 'text-white/70 hover:text-white hover:bg-white/10'
@@ -343,8 +343,8 @@ export const PokerTvScreen: React.FC = () => {
             ))}
           </div>
 
-          <label className={`inline-flex items-center gap-2 border rounded-xl px-3.5 py-2 text-sm lg:text-base font-semibold ${theme.cardBg} ${theme.cardBorder}`}>
-            <Calendar className={`w-4 h-4 ${theme.accentText}`} />
+          <label className={`inline-flex items-center gap-2 border rounded-xl px-3 py-1.5 text-xs lg:text-sm font-semibold ${theme.cardBg} ${theme.cardBorder}`}>
+            <Calendar className={`w-3.5 h-3.5 ${theme.accentText}`} />
             <input
               type="month"
               value={selectedMonth}
@@ -356,10 +356,10 @@ export const PokerTvScreen: React.FC = () => {
           <button
             type="button"
             onClick={handleManualRefresh}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-black font-extrabold text-sm lg:text-base shadow-lg transition-all active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-black font-extrabold text-xs lg:text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
             style={{ backgroundColor: theme.accentHex }}
           >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>刷新</span>
           </button>
         </div>
@@ -367,7 +367,7 @@ export const PokerTvScreen: React.FC = () => {
 
       {/* Top 3 Podium Cards (Gold / Silver / Bronze across all themes) */}
       {top3.length > 0 && (
-        <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-4 mb-4 shrink-0">
+        <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-3 mb-2.5 shrink-0">
           {top3.map((p, idx) => {
             const podiumStyles = [
               {
@@ -393,25 +393,25 @@ export const PokerTvScreen: React.FC = () => {
             return (
               <div
                 key={p.id}
-                className={`rounded-2xl bg-gradient-to-br ${st.card} border backdrop-blur-md p-4 flex flex-col justify-between`}
+                className={`rounded-xl bg-gradient-to-br ${st.card} border backdrop-blur-md px-3.5 py-2.5 flex flex-col justify-between`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <span className={`text-xs font-black tracking-widest uppercase ${st.labelColor}`}>
+                    <span className={`text-[11px] font-black tracking-widest uppercase ${st.labelColor}`}>
                       {st.label}
                     </span>
-                    <div className="text-2xl lg:text-3xl font-black text-white truncate mt-1">
+                    <div className="text-xl lg:text-2xl font-black text-white truncate mt-0.5">
                       {p.playerName}
                     </div>
                   </div>
                   <div className="text-right pl-2 shrink-0">
-                    <div className={`text-3xl lg:text-4xl font-black tabular-nums ${st.scoreColor}`}>
+                    <div className={`text-2xl lg:text-3xl font-black tabular-nums leading-none ${st.scoreColor}`}>
                       {p.points.toLocaleString()}
                     </div>
-                    <div className="text-xs text-white/70">积分</div>
+                    <div className="text-[11px] text-white/70 mt-0.5">积分</div>
                   </div>
                 </div>
-                <div className="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-sm lg:text-base">
+                <div className="mt-2 pt-1.5 border-t border-white/15 flex items-center justify-between text-xs lg:text-sm">
                   <span className="text-white/75 font-semibold">场次数量</span>
                   <span className="font-black text-white tabular-nums">{p.gamesPlayed} 场</span>
                 </div>
@@ -422,40 +422,40 @@ export const PokerTvScreen: React.FC = () => {
       )}
 
       {/* Live Stats Summary Bar */}
-      <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-4 mb-4 shrink-0">
-        <div className={`flex items-center justify-between px-5 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+      <section className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-3 gap-3 mb-2.5 shrink-0">
+        <div className={`flex items-center justify-between px-4 py-2 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
-            <p className="text-xs lg:text-sm font-semibold text-white/60">本月上榜玩家</p>
-            <p className="text-2xl lg:text-4xl font-black text-white mt-0.5 tabular-nums">
-              {monthRankings.length} <span className="text-base lg:text-xl font-bold text-white/70">位</span>
+            <p className="text-xs font-semibold text-white/60">本月上榜玩家</p>
+            <p className="text-xl lg:text-2xl font-black text-white mt-0.5 tabular-nums">
+              {monthRankings.length} <span className="text-sm lg:text-base font-bold text-white/70">位</span>
             </p>
           </div>
-          <div className={`w-11 h-11 rounded-xl border flex items-center justify-center ${theme.accentSoftBg}`}>
-            <Users className={`w-6 h-6 ${theme.accentText}`} />
+          <div className={`w-9 h-9 rounded-lg border flex items-center justify-center ${theme.accentSoftBg}`}>
+            <Users className={`w-5 h-5 ${theme.accentText}`} />
           </div>
         </div>
 
-        <div className={`flex items-center justify-between px-5 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+        <div className={`flex items-center justify-between px-4 py-2 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
-            <p className="text-xs lg:text-sm font-semibold text-white/60">累计获奖人次</p>
-            <p className="text-2xl lg:text-4xl font-black text-white mt-0.5 tabular-nums">
-              {totalGames} <span className="text-base lg:text-xl font-bold text-white/70">人次</span>
+            <p className="text-xs font-semibold text-white/60">累计入圈人次</p>
+            <p className="text-xl lg:text-2xl font-black text-white mt-0.5 tabular-nums">
+              {totalGames} <span className="text-sm lg:text-base font-bold text-white/70">人次</span>
             </p>
           </div>
-          <div className={`w-11 h-11 rounded-xl border flex items-center justify-center ${theme.accentSoftBg}`}>
-            <Flame className={`w-6 h-6 ${theme.accentText}`} />
+          <div className={`w-9 h-9 rounded-lg border flex items-center justify-center ${theme.accentSoftBg}`}>
+            <Flame className={`w-5 h-5 ${theme.accentText}`} />
           </div>
         </div>
 
-        <div className={`flex items-center justify-between px-5 py-3 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+        <div className={`flex items-center justify-between px-4 py-2 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
           <div>
-            <p className="text-xs lg:text-sm font-semibold text-white/60">累计场次数量</p>
-            <p className="text-2xl lg:text-4xl font-black text-white mt-0.5 tabular-nums">
-              {totalEvents} <span className="text-base lg:text-xl font-bold text-white/70">场</span>
+            <p className="text-xs font-semibold text-white/60">累计场次数量</p>
+            <p className="text-xl lg:text-2xl font-black text-white mt-0.5 tabular-nums">
+              {totalEvents} <span className="text-sm lg:text-base font-bold text-white/70">场</span>
             </p>
           </div>
-          <div className={`w-11 h-11 rounded-xl border flex items-center justify-center ${theme.accentSoftBg}`}>
-            <Trophy className={`w-6 h-6 ${theme.accentText}`} />
+          <div className={`w-9 h-9 rounded-lg border flex items-center justify-center ${theme.accentSoftBg}`}>
+            <Trophy className={`w-5 h-5 ${theme.accentText}`} />
           </div>
         </div>
       </section>
@@ -465,7 +465,7 @@ export const PokerTvScreen: React.FC = () => {
         className={`relative z-10 max-w-6xl w-full mx-auto flex-1 min-h-0 flex flex-col rounded-2xl border shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden ${theme.cardBg} ${theme.cardBorder}`}
       >
         <div
-          className={`grid grid-cols-12 items-center px-8 lg:px-12 py-3.5 bg-black/45 border-b text-sm lg:text-lg font-extrabold tracking-widest shrink-0 ${theme.headerBorder} ${theme.accentText}`}
+          className={`grid grid-cols-12 items-center px-8 lg:px-12 py-2 bg-black/45 border-b text-xs lg:text-base font-extrabold tracking-widest shrink-0 ${theme.headerBorder} ${theme.accentText}`}
         >
           <div className="col-span-2 text-left">名次</div>
           <div className="col-span-6 text-center">玩家姓名</div>
@@ -500,7 +500,7 @@ export const PokerTvScreen: React.FC = () => {
               return (
                 <div
                   key={player.id}
-                  className={`grid grid-cols-12 items-center px-8 lg:px-12 py-4 lg:py-5 transition-colors ${
+                  className={`grid grid-cols-12 items-center px-8 lg:px-12 py-2 lg:py-2.5 transition-colors ${
                     isTop1
                       ? theme.rowTop1Bg
                       : isTop2
@@ -513,22 +513,22 @@ export const PokerTvScreen: React.FC = () => {
                   <div className="col-span-2 flex items-center">
                     {isTop1 ? (
                       <div
-                        className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl text-black font-black text-2xl lg:text-3xl flex items-center justify-center shadow-lg"
+                        className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl text-black font-black text-lg lg:text-xl flex items-center justify-center shadow-lg"
                         style={{ backgroundColor: theme.accentHex }}
                       >
-                        <Crown className="w-7 h-7 lg:w-8 lg:h-8" />
+                        <Crown className="w-5 h-5 lg:w-6 lg:h-6" />
                       </div>
                     ) : isTop2 ? (
-                      <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl bg-gradient-to-br from-zinc-100 to-zinc-400 text-black font-black text-2xl lg:text-3xl flex items-center justify-center shadow-md">
-                        <Medal className="w-7 h-7 lg:w-8 lg:h-8" />
+                      <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-zinc-100 to-zinc-400 text-black font-black text-lg lg:text-xl flex items-center justify-center shadow-md">
+                        <Medal className="w-5 h-5 lg:w-6 lg:h-6" />
                       </div>
                     ) : isTop3 ? (
-                      <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-xl bg-gradient-to-br from-amber-600 to-amber-800 text-white font-black text-2xl lg:text-3xl flex items-center justify-center shadow-md">
-                        <Award className="w-7 h-7 lg:w-8 lg:h-8" />
+                      <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-gradient-to-br from-amber-600 to-amber-800 text-white font-black text-lg lg:text-xl flex items-center justify-center shadow-md">
+                        <Award className="w-5 h-5 lg:w-6 lg:h-6" />
                       </div>
                     ) : (
                       <div
-                        className={`w-12 h-12 lg:w-14 lg:h-14 rounded-xl bg-black/40 border font-black text-2xl lg:text-3xl flex items-center justify-center tabular-nums ${theme.cardBorder} ${theme.accentText}`}
+                        className={`w-9 h-9 lg:w-10 lg:h-10 rounded-xl bg-black/40 border font-black text-lg lg:text-xl flex items-center justify-center tabular-nums ${theme.cardBorder} ${theme.accentText}`}
                       >
                         {rank}
                       </div>
@@ -541,15 +541,15 @@ export const PokerTvScreen: React.FC = () => {
                       className={`block truncate tracking-wide ${
                         isTop1
                           ? styleKey === 'cinema'
-                            ? 'text-4xl lg:text-6xl font-black text-white'
-                            : 'text-3xl lg:text-5xl font-black text-white'
+                            ? 'text-2xl lg:text-4xl font-black text-white'
+                            : 'text-2xl lg:text-3xl font-black text-white'
                           : isTop2 || isTop3
                           ? styleKey === 'cinema'
-                            ? 'text-3xl lg:text-5xl font-black text-white'
-                            : 'text-3xl lg:text-4xl font-black text-white'
+                            ? 'text-2xl lg:text-3xl font-black text-white'
+                            : 'text-xl lg:text-3xl font-black text-white'
                           : styleKey === 'cinema'
-                          ? 'text-3xl lg:text-5xl font-bold text-white/90'
-                          : 'text-2xl lg:text-4xl font-bold text-white/90'
+                          ? 'text-2xl lg:text-3xl font-bold text-white/90'
+                          : 'text-xl lg:text-2xl font-bold text-white/90'
                       }`}
                     >
                       {player.playerName}
@@ -558,7 +558,7 @@ export const PokerTvScreen: React.FC = () => {
 
                   <div className="col-span-2 flex justify-center">
                     <span
-                      className={`px-4 py-1.5 rounded-full bg-black/40 border text-base lg:text-xl font-bold text-white/85 tabular-nums ${theme.cardBorder}`}
+                      className={`px-3.5 py-1 rounded-full bg-black/40 border text-sm lg:text-base font-bold text-white/85 tabular-nums ${theme.cardBorder}`}
                     >
                       {player.gamesPlayed} 场
                     </span>
@@ -569,16 +569,16 @@ export const PokerTvScreen: React.FC = () => {
                       className={`font-black tabular-nums leading-none ${
                         isTop1
                           ? styleKey === 'cinema'
-                            ? 'text-4xl lg:text-6xl'
-                            : 'text-3xl lg:text-5xl'
+                            ? 'text-2xl lg:text-4xl'
+                            : 'text-2xl lg:text-3xl'
                           : styleKey === 'cinema'
-                          ? 'text-3xl lg:text-5xl'
-                          : 'text-2xl lg:text-4xl'
+                          ? 'text-2xl lg:text-3xl'
+                          : 'text-xl lg:text-2xl'
                       } ${theme.accentText}`}
                     >
                       {player.points.toLocaleString()}
                     </span>
-                    <div className="w-24 lg:w-32 h-1.5 rounded-full bg-black/50 overflow-hidden mt-2">
+                    <div className="w-24 lg:w-28 h-1 rounded-full bg-black/50 overflow-hidden mt-1.5">
                       <div
                         className="h-full rounded-full"
                         style={{

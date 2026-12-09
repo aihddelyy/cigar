@@ -834,7 +834,7 @@ export const PokerRankingWorkspace: React.FC<PokerRankingWorkspaceProps> = ({ on
                   <label className="text-ash">积分</label>
                   <input
                     type="number"
-                    step="0.5"
+                    step="1"
                     required
                     value={editForm.points}
                     onChange={(e) => setEditForm({ ...editForm, points: Number(e.target.value) || 0 })}

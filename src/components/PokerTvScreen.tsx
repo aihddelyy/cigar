@@ -8,6 +8,7 @@ import {
   Medal,
   Palette,
   RefreshCw,
+  Search,
   SlidersHorizontal,
   Sparkles,
   Trophy,
@@ -160,6 +161,16 @@ export const PokerTvScreen: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsDesktop(window.innerWidth >= 1024);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const listContainerRef = useRef<HTMLDivElement | null>(null);
   const hideTimerRef = useRef<number | null>(null);
@@ -212,13 +223,14 @@ export const PokerTvScreen: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  // Rotate 50 HD YouTube poker live stream background photos every 8 seconds
+  // Rotate 50 HD YouTube poker live stream background photos every 8 seconds ONLY on desktop/TV
   useEffect(() => {
+    if (!isDesktop) return;
     const bgTimer = setInterval(() => {
       setBgIndex((prev) => (prev + 1) % YOUTUBE_LIVE_BACKGROUNDS.length);
     }, 8000);
     return () => clearInterval(bgTimer);
-  }, []);
+  }, [isDesktop]);
 
   useEffect(() => {
     const poll = setInterval(async () => {
@@ -252,6 +264,21 @@ export const PokerTvScreen: React.FC = () => {
   }, [pokerEntries, selectedMonth, totalGames]);
 
   const restRankings = useMemo(() => monthRankings.slice(3), [monthRankings]);
+
+  const matchedPlayers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return monthRankings
+      .map((player, idx) => ({ player, rank: idx + 1 }))
+      .filter(({ player }) => player.playerName.toLowerCase().includes(q));
+  }, [monthRankings, searchQuery]);
+
+  const scrollToPlayerRow = (playerId: string) => {
+    const target = document.getElementById(`player-row-${playerId}`);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
 
   const rewardSetting = useMemo(
     () => (pokerSettings ?? []).find((s) => s.month === selectedMonth),
@@ -349,15 +376,18 @@ export const PokerTvScreen: React.FC = () => {
     <div
       className={`relative min-h-[100dvh] lg:h-[100dvh] ${theme.rootBg} flex flex-col px-3 py-3 sm:px-6 lg:px-10 lg:py-3 overflow-y-auto lg:overflow-hidden select-none transition-colors duration-500`}
     >
-      {/* YouTube Live Poker Stream Rotating Background Photos (Active + Next Preload) */}
+      {/* YouTube Live Poker Stream Background (Desktop/TV rotates 50 HD photos; Mobile loads 1 static photo to save data) */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        {[bgIndex, (bgIndex + 1) % YOUTUBE_LIVE_BACKGROUNDS.length].map((idx) => (
+        {(isDesktop
+          ? [bgIndex, (bgIndex + 1) % YOUTUBE_LIVE_BACKGROUNDS.length]
+          : [0]
+        ).map((idx) => (
           <img
             key={YOUTUBE_LIVE_BACKGROUNDS[idx]}
             src={YOUTUBE_LIVE_BACKGROUNDS[idx]}
             alt="Poker Live Stream Atmosphere"
             className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
-              idx === bgIndex ? theme.bgImageOpacity : 'opacity-0'
+              !isDesktop || idx === bgIndex ? theme.bgImageOpacity : 'opacity-0'
             }`}
           />
         ))}
@@ -612,6 +642,76 @@ export const PokerTvScreen: React.FC = () => {
         </div>
       </section>
 
+      {/* Mobile Quick Search: Find My Rank (Hidden on Desktop/TV) */}
+      {monthRankings.length > 0 && (
+        <section className="lg:hidden relative z-10 max-w-6xl w-full mx-auto mb-2.5 shrink-0">
+          <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}>
+            <Search className={`w-4 h-4 shrink-0 ${theme.accentText}`} />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="输入花名快速查我的排名..."
+              className="flex-1 bg-transparent text-sm text-white placeholder:text-white/50 focus:outline-none select-text"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="p-1 rounded-lg bg-white/10 text-white/80 cursor-pointer"
+                aria-label="清空搜索"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {searchQuery.trim() !== '' && (
+            <div className={`mt-2 rounded-xl border p-2.5 space-y-2 shadow-xl ${theme.cardBg} ${theme.cardBorder}`}>
+              {matchedPlayers.length === 0 ? (
+                <p className="text-xs text-white/65 text-center py-1">
+                  本月榜单暂未找到「{searchQuery.trim()}」
+                </p>
+              ) : (
+                matchedPlayers.slice(0, 5).map(({ player, rank }) => {
+                  const prevPlayer = rank > 1 ? monthRankings[rank - 2] : null;
+                  const diffPrev = prevPlayer ? Number((prevPlayer.points - player.points).toFixed(2)) : 0;
+                  return (
+                    <button
+                      key={player.id}
+                      type="button"
+                      onClick={() => scrollToPlayerRow(player.id)}
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-left cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className={`font-mono text-sm font-black ${theme.accentText}`}>
+                            第 {rank} 名
+                          </span>
+                          <span className="text-sm font-black text-white truncate">
+                            {player.playerName}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-white/70 mt-0.5">
+                          参赛 {player.gamesPlayed} 场
+                          {prevPlayer ? ` · 距第 ${rank - 1} 名差 ${diffPrev} 分` : ' · 当前榜首领跑'}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className={`text-base font-black tabular-nums ${theme.accentText}`}>
+                          {player.points.toLocaleString()} 分
+                        </div>
+                        <div className="text-[10px] text-white/60">点击定位</div>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* One-Player-Per-Row 65-inch TV & Mobile Responsive Leaderboard */}
       <main
         className={`relative z-10 max-w-6xl w-full mx-auto lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl border shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden ${theme.cardBg} ${theme.cardBorder}`}
@@ -641,13 +741,19 @@ export const PokerTvScreen: React.FC = () => {
               const isTop1 = rank === 1;
               const isTop2 = rank === 2;
               const isTop3 = rank === 3;
+              const isMatched =
+                searchQuery.trim() !== '' &&
+                player.playerName.toLowerCase().includes(searchQuery.trim().toLowerCase());
               const pct = Math.max(8, Math.round((player.points / maxPoints) * 100));
 
               return (
                 <div
                   key={player.id}
+                  id={`player-row-${player.id}`}
                   className={`grid grid-cols-12 items-center px-3 sm:px-8 lg:px-12 py-2.5 lg:py-2.5 transition-colors ${
-                    isTop1
+                    isMatched
+                      ? 'bg-amber-400/25 ring-2 ring-inset ring-amber-400/90'
+                      : isTop1
                       ? theme.rowTop1Bg
                       : isTop2
                       ? theme.rowTop2Bg

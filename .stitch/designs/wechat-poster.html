@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>U茄德扑酒馆 · 正式推出玩家积分系统</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#C9975B",
+            "background-light": "#f8f7f6",
+            "background-dark": "#1e1914",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #F5D18A 0%, #C9975B 45%, #FFF0C2 75%, #B88242 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gold-metallic-border {
+      border: 1px solid rgba(201, 151, 91, 0.45);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.8), inset 0 1px 0 0 rgba(245, 209, 138, 0.25);
+    }
+    .felt-ambient {
+      background: radial-gradient(circle at 50% 18%, rgba(201, 151, 91, 0.16) 0%, rgba(16, 42, 30, 0.35) 38%, rgba(30, 25, 20, 0.98) 78%);
+    }
+    .spotlight-glow {
+      background: radial-gradient(circle, rgba(245, 209, 138, 0.22) 0%, rgba(201, 151, 91, 0.06) 45%, transparent 70%);
+    }
+    .card-fan-1 { transform: rotate(-16deg) translateY(10px); }
+    .card-fan-2 { transform: rotate(-8deg) translateY(3px); }
+    .card-fan-3 { transform: rotate(0deg) translateY(0px); }
+    .card-fan-4 { transform: rotate(8deg) translateY(3px); }
+    .card-fan-5 { transform: rotate(16deg) translateY(10px); }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-dark text-background-light min-h-screen flex justify-center items-start antialiased selection:bg-primary/30 m-0 p-0 overflow-hidden">
+<!-- 9:16 WeChat Mobile Poster Container -->
+<main class="relative w-full w-full min-h-screen bg-background-dark felt-ambient overflow-hidden flex flex-col justify-between px-5 pt-7 pb-6 shadow-2xl">
+<!-- Subtle Luxury Corner Accents -->
+<div class="pointer-events-none absolute top-3 left-3 w-6 h-6 border-t-2 border-l-2 border-primary/40 rounded-tl"></div>
+<div class="pointer-events-none absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-primary/40 rounded-tr"></div>
+<div class="pointer-events-none absolute bottom-3 left-3 w-6 h-6 border-b-2 border-l-2 border-primary/40 rounded-bl"></div>
+<div class="pointer-events-none absolute bottom-3 right-3 w-6 h-6 border-b-2 border-r-2 border-primary/40 rounded-br"></div>
+<!-- 1. Top Brand Crest & Badge + Hero Centerpiece -->
+<header class="relative flex flex-col items-center text-center z-10">
+<!-- Small Gold Badge -->
+<div class="inline-flex items-center gap-2 px-5 py-1.5 rounded-full bg-primary/15 border border-primary/40 backdrop-blur-sm mb-4">
+<span class="material-symbols-outlined text-primary text-lg" data-icon="workspace_premium" data-weight="fill" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+<span class="text-base font-extrabold tracking-widest text-primary">U茄德扑酒馆 · 荣耀启幕</span>
+</div>
+<!-- Hero Visual: Trophy, Royal Flush & Chips -->
+<div class="relative w-full h-40 flex items-center justify-center mb-3">
+<!-- Warm Cinematic Spotlight -->
+<div class="absolute inset-0 spotlight-glow pointer-events-none"></div>
+<!-- Fanned Royal Flush Playing Cards (A♠ K♠ Q♠ J♠ 10♠) -->
+<div class="relative flex items-center justify-center -mt-4">
+  <div class="card-fan-1 w-12 h-[68px] rounded bg-background-light border border-primary/70 shadow-lg flex flex-col justify-between p-1.5 -mr-2.5" style="z-index: 10; color: #DC2626;">
+    <span class="text-[11px] font-black leading-none text-left">10<br/>♥</span>
+    <span class="text-lg leading-none self-center">♥</span>
+  </div>
+  <div class="card-fan-2 w-12 h-[68px] rounded bg-background-light border border-primary/70 shadow-lg flex flex-col justify-between p-1.5 -mr-2.5" style="z-index: 20; color: #DC2626;">
+    <span class="text-[11px] font-black leading-none text-left">J<br/>♥</span>
+    <span class="text-lg leading-none self-center">♥</span>
+  </div>
+  <div class="card-fan-3 w-12 h-[70px] rounded bg-background-light border border-primary/80 shadow-xl flex flex-col justify-between p-1.5 -mr-2.5" style="z-index: 30; color: #DC2626;">
+    <span class="text-[11px] font-black leading-none text-left">Q<br/>♥</span>
+    <span class="text-lg leading-none self-center">♥</span>
+  </div>
+  <div class="card-fan-4 w-12 h-[68px] rounded bg-background-light border border-primary/70 shadow-lg flex flex-col justify-between p-1.5 -mr-2.5" style="z-index: 40; color: #DC2626;">
+    <span class="text-[11px] font-black leading-none text-left">K<br/>♥</span>
+    <span class="text-lg leading-none self-center">♥</span>
+  </div>
+  <div class="card-fan-5 w-12 h-[68px] rounded bg-background-light border-2 border-primary shadow-xl flex flex-col justify-between p-1.5" style="z-index: 50; color: #DC2626;">
+    <span class="text-[11px] font-black leading-none text-left">A<br/>♥</span>
+    <span class="text-lg leading-none self-center">♥</span>
+  </div>
+</div>
+<!-- Glowing Golden Championship Trophy Emblem (Foreground Center) -->
+<div class="absolute bottom-1 flex items-end justify-center gap-5 z-40">
+<!-- Left Poker Chip Stack -->
+<div class="flex flex-col items-center -space-y-2 mb-1">
+<div class="w-7 h-2.5 rounded-full bg-primary border border-background-light/40 shadow"></div>
+<div class="w-7 h-2.5 rounded-full bg-background-dark border border-primary shadow"></div>
+<div class="w-7 h-2.5 rounded-full bg-primary border border-background-light/40 shadow"></div>
+</div>
+<!-- Trophy Emblem -->
+<div class="w-14 h-14 rounded-full bg-background-dark/90 border-2 border-primary flex items-center justify-center shadow-[0_0_25px_rgba(201,151,91,0.55)]">
+<span class="material-symbols-outlined text-primary text-3xl" data-icon="emoji_events" data-weight="fill" style="font-variation-settings: 'FILL' 1;">emoji_events</span>
+</div>
+<!-- Right Poker Chip Stack -->
+<div class="flex flex-col items-center -space-y-2 mb-1">
+<div class="w-7 h-2.5 rounded-full bg-background-dark border border-primary shadow"></div>
+<div class="w-7 h-2.5 rounded-full bg-primary border border-background-light/40 shadow"></div>
+<div class="w-7 h-2.5 rounded-full bg-background-dark border border-primary shadow"></div>
+</div>
+</div>
+</div>
+<!-- Bold Hero Title -->
+<h1 class="text-[42px] font-black tracking-tight gold-gradient-text leading-tight mb-2">
+        正式推出玩家积分系统
+      </h1>
+<!-- Subtitle -->
+<p class="text-base font-medium tracking-wider text-background-light/85">
+        以牌会友 · 积分逐鹿 · 见证月度王者诞生
+      </p>
+</header>
+<!-- 2. Dual-Screen Live Sync Feature Banner -->
+<section class="grid grid-cols-2 gap-3 my-4 z-10">
+<!-- Card 1: TV -->
+<div class="rounded-xl bg-background-light/5 backdrop-blur-md gold-metallic-border p-3.5 flex items-center gap-3">
+<div class="w-11 h-11 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-2xl" data-icon="tv">tv</span>
+</div>
+<div class="min-w-0">
+<div class="text-lg font-extrabold text-primary truncate">本店电视大屏</div>
+<div class="text-sm text-background-light/80 leading-tight mt-0.5">战绩实时同步显示</div>
+</div>
+</div>
+<!-- Card 2: Smartphone -->
+<div class="rounded-xl bg-background-light/5 backdrop-blur-md gold-metallic-border p-3.5 flex items-center gap-3">
+<div class="w-11 h-11 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-2xl" data-icon="smartphone">smartphone</span>
+</div>
+<div class="min-w-0">
+<div class="text-lg font-extrabold text-primary truncate">手机随时查看</div>
+<div class="text-sm text-background-light/80 leading-tight mt-0.5">微信一键直达榜单</div>
+</div>
+</div>
+</section>
+<!-- 3. Single-Match Scoring Rules Section -->
+<section class="z-10 mb-4">
+<div class="flex items-center justify-center gap-2.5 mb-3">
+<span class="h-px w-10 bg-gradient-to-r from-transparent to-primary/60"></span>
+<h2 class="text-lg font-extrabold tracking-wider text-primary">单场积分规则 · 积分可累计</h2>
+<span class="h-px w-10 bg-gradient-to-l from-transparent to-primary/60"></span>
+</div>
+<!-- Three Luxurious Metallic Podium Cards -->
+<div class="grid grid-cols-3 gap-3">
+<!-- Gold Card -->
+<div class="rounded-xl bg-gradient-to-b from-primary/25 to-primary/5 border border-primary/60 py-3.5 px-2 text-center shadow-lg">
+<div class="text-base font-extrabold text-primary mb-1.5">🥇 第一名</div>
+<div class="text-3xl font-black gold-gradient-text">+3 分</div>
+</div>
+<!-- Silver Card -->
+<div class="rounded-xl bg-gradient-to-b from-background-light/15 to-background-light/5 border border-background-light/30 py-3.5 px-2 text-center shadow-lg">
+<div class="text-base font-extrabold text-background-light/95 mb-1.5">🥈 第二名</div>
+<div class="text-3xl font-black text-background-light">+2 分</div>
+</div>
+<!-- Bronze Card -->
+<div class="rounded-xl bg-gradient-to-b from-primary/15 to-background-dark/80 border border-primary/35 py-3.5 px-2 text-center shadow-lg">
+<div class="text-base font-extrabold text-primary/90 mb-1.5">🥉 第三名</div>
+<div class="text-3xl font-black text-primary/95">+1 分</div>
+</div>
+</div>
+<!-- Highlight Note Underneath -->
+<p class="text-center text-sm font-semibold text-primary/90 mt-3 tracking-wide">
+        每场积分自动累计，参赛越多冲榜越快
+      </p>
+</section>
+<!-- 4. Monthly Cumulative Rewards Callout Box -->
+<section class="z-10 mb-4">
+<div class="rounded-xl bg-gradient-to-br from-primary/20 via-background-dark/90 to-primary/10 gold-metallic-border p-5 relative overflow-hidden">
+<div class="flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-primary text-2xl" data-icon="military_tech" data-weight="fill" style="font-variation-settings: 'FILL' 1;">military_tech</span>
+<span class="text-base font-extrabold tracking-wider text-primary">每月累计积分重磅奖励</span>
+</div>
+<h3 class="text-[22px] font-black text-background-light mb-2 leading-snug">
+          每月积分累计前三名 · 均有丰厚奖励
+        </h3>
+<p class="text-base leading-relaxed text-background-light/85">
+          每月累计积分 第一名、第二名、第三名 玩家均可赢取俱乐部专属豪礼，具体奖品内容可在积分榜页面实时查看！
+        </p>
+</div>
+</section>
+<!-- 5. Bottom Access & CTA Footer (WeChat Mobile Link Card) -->
+<footer class="z-10 flex flex-col items-center text-center pt-1">
+<div class="text-base font-bold text-background-light/85 mb-2.5">
+        手机端实时积分榜查看地址
+      </div>
+<!-- Prominent High-Contrast URL Pill -->
+<a class="w-full py-3.5 px-5 rounded-full bg-primary text-background-dark font-black text-xl tracking-wide shadow-[0_0_24px_rgba(201,151,91,0.45)] flex items-center justify-center gap-2.5 active:scale-[0.98] transition-transform" href="https://cigar.aihdde.com/top" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-2xl" data-icon="leaderboard">leaderboard</span>
+<span>https://cigar.aihdde.com/top</span>
+</a>
+<!-- Subtle Footer Note -->
+<p class="text-sm text-background-light/65 mt-3.5 tracking-wide">
+        欢迎长按保存或转发牌友群 · U茄德扑酒馆
+      </p>
+</footer>
+</main>
+</body></html>

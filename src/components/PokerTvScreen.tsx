@@ -376,24 +376,57 @@ export const PokerTvScreen: React.FC = () => {
     <div
       className={`relative min-h-[100dvh] lg:h-[100dvh] ${theme.rootBg} flex flex-col px-3 py-3 sm:px-6 lg:px-10 lg:py-3 overflow-y-auto lg:overflow-hidden select-none transition-colors duration-500`}
     >
-      {/* YouTube Live Poker Stream Background (Desktop/TV rotates 50 HD photos; Mobile loads 1 static photo to save data) */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        {(isDesktop
-          ? [bgIndex, (bgIndex + 1) % YOUTUBE_LIVE_BACKGROUNDS.length]
-          : [0]
-        ).map((idx) => (
-          <img
-            key={YOUTUBE_LIVE_BACKGROUNDS[idx]}
-            src={YOUTUBE_LIVE_BACKGROUNDS[idx]}
-            alt="Poker Live Stream Atmosphere"
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
-              !isDesktop || idx === bgIndex ? theme.bgImageOpacity : 'opacity-0'
-            }`}
-          />
-        ))}
-        {/* Subtle Vignette Overlay for High TV Readability */}
-        <div className={`absolute inset-0 ${theme.bgTintClass}`} />
-      </div>
+      {/* Background Layer: Desktop/TV rotates 50 HD live photos; Mobile uses crisp zero-download SVG poker pattern */}
+      {isDesktop ? (
+        <div className="pointer-events-none fixed inset-0 overflow-hidden">
+          {[bgIndex, (bgIndex + 1) % YOUTUBE_LIVE_BACKGROUNDS.length].map((idx) => (
+            <img
+              key={YOUTUBE_LIVE_BACKGROUNDS[idx]}
+              src={YOUTUBE_LIVE_BACKGROUNDS[idx]}
+              alt="Poker Live Stream Atmosphere"
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
+                idx === bgIndex ? theme.bgImageOpacity : 'opacity-0'
+              }`}
+            />
+          ))}
+          {/* Subtle Vignette Overlay for High TV Readability */}
+          <div className={`absolute inset-0 ${theme.bgTintClass}`} />
+        </div>
+      ) : (
+        <div className="pointer-events-none fixed inset-0 overflow-hidden opacity-[0.09]">
+          <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern
+                id="mobile-poker-pattern"
+                width="72"
+                height="72"
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M36 0 L72 36 L36 72 L0 36 Z"
+                  fill="none"
+                  stroke={theme.accentHex}
+                  strokeWidth="0.6"
+                  strokeOpacity="0.45"
+                />
+                <text x="18" y="23" textAnchor="middle" fill={theme.accentHex} fontSize="13">
+                  ♠
+                </text>
+                <text x="54" y="23" textAnchor="middle" fill="#ef4444" fontSize="13">
+                  ♥
+                </text>
+                <text x="18" y="59" textAnchor="middle" fill="#ef4444" fontSize="13">
+                  ♦
+                </text>
+                <text x="54" y="59" textAnchor="middle" fill={theme.accentHex} fontSize="13">
+                  ♣
+                </text>
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#mobile-poker-pattern)" />
+          </svg>
+        </div>
+      )}
 
       {/* Ambient Spotlight */}
       <div className="pointer-events-none fixed inset-0" style={{ background: theme.spotlight }} />

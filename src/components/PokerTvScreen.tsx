@@ -262,13 +262,13 @@ export const PokerTvScreen: React.FC = () => {
   const rewardItems = useMemo(() => {
     const items: { badge: string; text: string; tone: string }[] = [];
     if (rewardSetting?.reward1?.trim()) {
-      items.push({ badge: '🥇 第一名奖励', text: rewardSetting.reward1.trim(), tone: 'text-[#fde047]' });
+      items.push({ badge: '🥇 月榜第一名', text: rewardSetting.reward1.trim(), tone: 'text-[#fde047]' });
     }
     if (rewardSetting?.reward2?.trim()) {
-      items.push({ badge: '🥈 第二名奖励', text: rewardSetting.reward2.trim(), tone: 'text-slate-200' });
+      items.push({ badge: '🥈 月榜第二名', text: rewardSetting.reward2.trim(), tone: 'text-slate-200' });
     }
     if (rewardSetting?.reward3?.trim()) {
-      items.push({ badge: '🥉 第三名奖励', text: rewardSetting.reward3.trim(), tone: 'text-amber-400' });
+      items.push({ badge: '🥉 月榜第三名', text: rewardSetting.reward3.trim(), tone: 'text-amber-400' });
     }
     return items;
   }, [rewardSetting]);
@@ -379,6 +379,18 @@ export const PokerTvScreen: React.FC = () => {
           </div>
         </>
       )}
+
+      {/* Top-Left Prominent Live Digital Clock (Desktop / TV) */}
+      <div
+        className={`hidden sm:flex flex-col items-start fixed top-3 left-3 sm:top-4 sm:left-5 z-20 px-3.5 py-2 rounded-xl border shadow-lg ${theme.cardBg} ${theme.cardBorder}`}
+      >
+        <div className="text-2xl lg:text-3xl font-mono font-black tracking-wider text-white tabular-nums leading-none">
+          {clockStr}
+        </div>
+        <div className="text-[11px] lg:text-xs text-white/65 font-mono tabular-nums mt-1">
+          {dateStr} · 同步 {syncStr}
+        </div>
+      </div>
 
       {/* Auto-Hiding Floating Control Bar (Top-Right Trigger + Slide-Down Drawer) */}
       <div
@@ -784,7 +796,7 @@ export const PokerTvScreen: React.FC = () => {
                   {latestMatchReport && (
                     <span className="inline-flex items-center gap-2.5">
                       <span className="text-amber-300">
-                        🔥 最新战报（{latestMatchReport.sessionCode}场）：
+                        🔥 单场最新战报（{latestMatchReport.sessionCode}场）：
                       </span>
                       {latestMatchReport.winners.map((w, wIdx) => {
                         const medal = wIdx === 0 ? '🥇' : wIdx === 1 ? '🥈' : '🥉';
@@ -792,26 +804,34 @@ export const PokerTvScreen: React.FC = () => {
                         return (
                           <span key={`${dupIdx}-${w.id}`} className="inline-flex items-center gap-1 text-white">
                             <span>{medal}</span>
-                            <span className="text-white/75">{label}</span>
+                            <span className="text-white/75">本场{label}</span>
                             <span className="text-[#fde047] font-black">{w.playerName}</span>
                             <span className="text-emerald-300 font-mono">
-                              ({w.points >= 0 ? `+${w.points}` : w.points})
+                              ({w.points >= 0 ? `+${w.points}` : w.points}分)
                             </span>
                           </span>
                         );
                       })}
                     </span>
                   )}
+                  {latestMatchReport && rewardItems.length > 0 && (
+                    <span className="text-white/35">✦</span>
+                  )}
                   {rewardItems.length > 0 ? (
-                    rewardItems.map((item) => (
-                      <span key={`${dupIdx}-${item.badge}`} className="inline-flex items-center gap-2">
-                        <span className={item.tone}>{item.badge}：</span>
-                        <span className="text-white">{item.text}</span>
+                    <span className="inline-flex items-center gap-6">
+                      <span className={theme.accentText}>
+                        🏆 {formatMonthTitle(selectedMonth)}累计积分榜奖励：
                       </span>
-                    ))
+                      {rewardItems.map((item) => (
+                        <span key={`${dupIdx}-${item.badge}`} className="inline-flex items-center gap-1.5">
+                          <span className={item.tone}>{item.badge}：</span>
+                          <span className="text-white">{item.text}</span>
+                        </span>
+                      ))}
+                    </span>
                   ) : !latestMatchReport ? (
                     <span className="text-white/85">
-                      🏆 {formatMonthTitle(selectedMonth)} 冠亚季军专属奖励火热争夺中，敬请在后台「月度奖励与飞播条」设置具体奖品 · ♠ ♥ ♣ ♦ 祝各位牌手好运连连！
+                      🏆 {formatMonthTitle(selectedMonth)} 累计积分榜冠亚季军专属奖励火热争夺中，敬请在后台「月度奖励与飞播条」设置具体奖品 · ♠ ♥ ♣ ♦ 祝各位牌手好运连连！
                     </span>
                   ) : null}
                 </div>

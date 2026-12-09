@@ -134,7 +134,7 @@ export const PokerTvScreen: React.FC = () => {
     const s = params.get('style') as TvStyleKey | null;
     return {
       month: m && /^\d{4}-\d{2}$/.test(m) ? m : getCurrentMonthStr(),
-      style: s && s in TV_THEMES ? s : ('gold' as TvStyleKey),
+      style: s && s in TV_THEMES ? s : ('emerald' as TvStyleKey),
     };
   }, []);
 

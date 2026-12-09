@@ -1,5 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Award, Calendar, Crown, Flame, Medal, Palette, RefreshCw, Sparkles, Trophy, Users } from 'lucide-react';
+import {
+  Award,
+  Calendar,
+  Crown,
+  Flame,
+  Maximize2,
+  Medal,
+  Palette,
+  RefreshCw,
+  SlidersHorizontal,
+  Sparkles,
+  Trophy,
+  Users,
+  X,
+} from 'lucide-react';
 import { useCigarStore } from '../store/CigarStore';
 
 type TvStyleKey = 'gold' | 'arena' | 'emerald' | 'cinema';
@@ -145,9 +159,38 @@ export const PokerTvScreen: React.FC = () => {
   const [lastSyncedAt, setLastSyncedAt] = useState(() => new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [controlsOpen, setControlsOpen] = useState(false);
 
   const listContainerRef = useRef<HTMLDivElement | null>(null);
+  const hideTimerRef = useRef<number | null>(null);
   const theme = TV_THEMES[styleKey];
+
+  const scheduleAutoHideControls = () => {
+    if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = window.setTimeout(() => {
+      setControlsOpen(false);
+    }, 6000);
+  };
+
+  const openControls = () => {
+    setControlsOpen(true);
+    scheduleAutoHideControls();
+  };
+
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
+    };
+  }, []);
+
+  const handleToggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+    scheduleAutoHideControls();
+  };
 
   const handleStyleChange = (nextStyle: TvStyleKey) => {
     setStyleKey(nextStyle);
@@ -230,6 +273,32 @@ export const PokerTvScreen: React.FC = () => {
     return items;
   }, [rewardSetting]);
 
+  const latestMatchReport = useMemo(() => {
+    const monthList = (pokerEntries ?? [])
+      .filter((e) => e.month === selectedMonth)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    if (monthList.length === 0) return null;
+
+    const latestCode = monthList[0].sessionCode;
+    const rankOrder = (label?: string) => {
+      if (!label) return 99;
+      if (label.includes('一') || label.includes('1')) return 1;
+      if (label.includes('二') || label.includes('2')) return 2;
+      if (label.includes('三') || label.includes('3')) return 3;
+      return 50;
+    };
+
+    const sessionEntries = monthList
+      .filter((e) => e.sessionCode === latestCode)
+      .sort((a, b) => rankOrder(a.rankLabel) - rankOrder(b.rankLabel) || b.points - a.points)
+      .slice(0, 3);
+
+    return {
+      sessionCode: latestCode,
+      winners: sessionEntries,
+    };
+  }, [pokerEntries, selectedMonth]);
+
   useEffect(() => {
     const el = listContainerRef.current;
     if (!el || restRankings.length === 0) return;
@@ -311,6 +380,96 @@ export const PokerTvScreen: React.FC = () => {
         </>
       )}
 
+      {/* Auto-Hiding Floating Control Bar (Top-Right Trigger + Slide-Down Drawer) */}
+      <div
+        className="fixed top-3 right-3 sm:top-4 sm:right-5 z-30 flex flex-col items-end gap-2"
+        onMouseEnter={openControls}
+        onMouseLeave={scheduleAutoHideControls}
+      >
+        {!controlsOpen ? (
+          <button
+            type="button"
+            onClick={openControls}
+            title="展开控制栏（切换主题 / 月份 / 刷新 / 全屏）"
+            className={`p-2 rounded-xl border opacity-45 hover:opacity-100 transition-opacity shadow-lg cursor-pointer ${theme.cardBg} ${theme.cardBorder}`}
+          >
+            <SlidersHorizontal className={`w-4 h-4 ${theme.accentText}`} />
+          </button>
+        ) : (
+          <div
+            className={`flex flex-wrap items-center justify-end gap-2 p-2 rounded-2xl border shadow-2xl max-w-[92vw] ${theme.cardBg} ${theme.cardBorder}`}
+          >
+            <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-black/30">
+              <Palette className={`w-3.5 h-3.5 ml-1.5 mr-0.5 ${theme.accentText}`} />
+              {(Object.keys(TV_THEMES) as TvStyleKey[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    handleStyleChange(key);
+                    scheduleAutoHideControls();
+                  }}
+                  title={TV_THEMES[key].desc}
+                  className={`px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    styleKey === key
+                      ? 'text-black shadow-sm'
+                      : 'text-white/75 hover:text-white hover:bg-white/10'
+                  }`}
+                  style={styleKey === key ? { backgroundColor: theme.accentHex } : undefined}
+                >
+                  {TV_THEMES[key].label}
+                </button>
+              ))}
+            </div>
+
+            <label className="inline-flex items-center gap-1.5 rounded-xl bg-black/35 px-2.5 py-1.5 text-xs font-semibold border border-white/10">
+              <Calendar className={`w-3.5 h-3.5 ${theme.accentText}`} />
+              <input
+                type="month"
+                value={selectedMonth}
+                onChange={(e) => {
+                  setSelectedMonth(e.target.value);
+                  scheduleAutoHideControls();
+                }}
+                className="bg-transparent text-white focus:outline-none cursor-pointer"
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() => {
+                void handleManualRefresh();
+                scheduleAutoHideControls();
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-black font-extrabold text-xs shadow-md transition-all active:scale-95 cursor-pointer"
+              style={{ backgroundColor: theme.accentHex }}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <span>刷新</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              title="切换全屏"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>全屏</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setControlsOpen(false)}
+              title="收起控制栏"
+              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* 1. Centered Championship Header */}
       <header
         className={`relative z-10 max-w-6xl w-full mx-auto flex flex-col items-center text-center gap-1.5 pb-2.5 mb-2.5 border-b ${theme.headerBorder} shrink-0`}
@@ -334,65 +493,16 @@ export const PokerTvScreen: React.FC = () => {
           </span>
           <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-bold ${theme.accentSoftBg}`}>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            {storageMode === 'd1' ? '云端实时同步 · 30s 自动刷新' : '本地演示模式'}
+            {storageMode === 'd1' ? '实时同步' : '本地模式'} · {dateStr} {clockStr}
+          </span>
+          <span className="hidden sm:inline text-xs text-white/50 font-mono tabular-nums">
+            同步 {syncStr}
           </span>
         </div>
 
         <h1 className="text-2xl sm:text-3xl lg:text-5xl font-black tracking-wide text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)] leading-tight">
           U茄德扑酒馆积分荣誉榜
         </h1>
-
-        {/* Centered Controls & Live Clock Bar */}
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mt-0.5">
-          <div className={`inline-flex items-center gap-2.5 px-3 py-1.5 rounded-xl border ${theme.cardBg} ${theme.cardBorder}`}>
-            <span className="text-lg lg:text-2xl font-mono font-black tracking-wider text-white tabular-nums leading-none">
-              {clockStr}
-            </span>
-            <span className="text-xs text-white/65 font-mono tabular-nums border-l border-white/15 pl-2.5">
-              {dateStr} · 同步 {syncStr}
-            </span>
-          </div>
-
-          <div className={`inline-flex items-center gap-1 p-1 rounded-xl border ${theme.cardBg} ${theme.cardBorder}`}>
-            <Palette className={`w-3.5 h-3.5 ml-1.5 mr-0.5 ${theme.accentText}`} />
-            {(Object.keys(TV_THEMES) as TvStyleKey[]).map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => handleStyleChange(key)}
-                title={TV_THEMES[key].desc}
-                className={`px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  styleKey === key
-                    ? 'text-black shadow-sm'
-                    : 'text-white/70 hover:text-white hover:bg-white/10'
-                }`}
-                style={styleKey === key ? { backgroundColor: theme.accentHex } : undefined}
-              >
-                {TV_THEMES[key].label}
-              </button>
-            ))}
-          </div>
-
-          <label className={`inline-flex items-center gap-2 border rounded-xl px-3 py-1.5 text-xs lg:text-sm font-semibold ${theme.cardBg} ${theme.cardBorder}`}>
-            <Calendar className={`w-3.5 h-3.5 ${theme.accentText}`} />
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="bg-transparent text-white focus:outline-none cursor-pointer"
-            />
-          </label>
-
-          <button
-            type="button"
-            onClick={handleManualRefresh}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-black font-extrabold text-xs lg:text-sm shadow-lg transition-all active:scale-95 cursor-pointer"
-            style={{ backgroundColor: theme.accentHex }}
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
-            <span>刷新</span>
-          </button>
-        </div>
       </header>
 
       {/* Top 3 Podium Cards (Gold / Silver / Bronze across all themes) */}
@@ -649,17 +759,17 @@ export const PokerTvScreen: React.FC = () => {
         )}
       </main>
 
-      {/* Bottom Reward Marquee Ticker */}
+      {/* Bottom Reward & Latest Match Marquee Ticker */}
       {tickerEnabled && (
         <footer
           className={`relative z-10 max-w-6xl w-full mx-auto mt-2.5 rounded-xl border overflow-hidden flex items-center shrink-0 shadow-lg ${theme.cardBg} ${theme.cardBorder}`}
         >
           <div
-            className="px-4 py-2 text-xs lg:text-sm font-black text-black flex items-center gap-1.5 shrink-0 z-10"
+            className="px-3.5 sm:px-4 py-2 text-xs lg:text-sm font-black text-black flex items-center gap-1.5 shrink-0 z-10"
             style={{ backgroundColor: theme.accentHex }}
           >
             <Trophy className="w-4 h-4" />
-            <span>本月奖励</span>
+            <span>{latestMatchReport ? '战报 · 奖励' : '本月奖励'}</span>
           </div>
           <div className="flex-1 overflow-hidden py-2">
             <div
@@ -670,7 +780,28 @@ export const PokerTvScreen: React.FC = () => {
               }
             >
               {[0, 1].map((dupIdx) => (
-                <div key={dupIdx} className="flex items-center gap-10 pr-10 whitespace-nowrap text-sm lg:text-base font-bold">
+                <div key={dupIdx} className="flex items-center gap-10 pr-10 whitespace-nowrap text-xs sm:text-sm lg:text-base font-bold">
+                  {latestMatchReport && (
+                    <span className="inline-flex items-center gap-2.5">
+                      <span className="text-amber-300">
+                        🔥 最新战报（{latestMatchReport.sessionCode}场）：
+                      </span>
+                      {latestMatchReport.winners.map((w, wIdx) => {
+                        const medal = wIdx === 0 ? '🥇' : wIdx === 1 ? '🥈' : '🥉';
+                        const label = w.rankLabel || (wIdx === 0 ? '第一名' : wIdx === 1 ? '第二名' : '第三名');
+                        return (
+                          <span key={`${dupIdx}-${w.id}`} className="inline-flex items-center gap-1 text-white">
+                            <span>{medal}</span>
+                            <span className="text-white/75">{label}</span>
+                            <span className="text-[#fde047] font-black">{w.playerName}</span>
+                            <span className="text-emerald-300 font-mono">
+                              ({w.points >= 0 ? `+${w.points}` : w.points})
+                            </span>
+                          </span>
+                        );
+                      })}
+                    </span>
+                  )}
                   {rewardItems.length > 0 ? (
                     rewardItems.map((item) => (
                       <span key={`${dupIdx}-${item.badge}`} className="inline-flex items-center gap-2">
@@ -678,11 +809,11 @@ export const PokerTvScreen: React.FC = () => {
                         <span className="text-white">{item.text}</span>
                       </span>
                     ))
-                  ) : (
+                  ) : !latestMatchReport ? (
                     <span className="text-white/85">
                       🏆 {formatMonthTitle(selectedMonth)} 冠亚季军专属奖励火热争夺中，敬请在后台「月度奖励与飞播条」设置具体奖品 · ♠ ♥ ♣ ♦ 祝各位牌手好运连连！
                     </span>
-                  )}
+                  ) : null}
                 </div>
               ))}
             </div>
